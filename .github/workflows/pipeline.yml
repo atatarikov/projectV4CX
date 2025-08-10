@@ -84,7 +84,7 @@ jobs:
         run: echo ${{ steps.set_version.outputs.safe_version }}
 
   deploy:
-    runs-on: nmishin-dc
+    runs-on: self-hosted
     outputs:
       version: ${{ steps.set_version.outputs.safe_version }}
     steps:
