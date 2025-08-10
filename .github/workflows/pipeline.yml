@@ -109,6 +109,17 @@ jobs:
 
       - name: Deploy
         run: |
-          echo "stub deployment works"
-          #docker compose -f "$COMPOSE_FILE" up -d --remove-orphans --no-build
-          #docker compose -f "$COMPOSE_FILE" ps
+          echo "Deploy people circles"
+          
+          BOT_VERSION="${{ steps.set_version.outputs.safe_version }}"
+          APP_VERSION="${{ steps.set_version.outputs.safe_version }}"
+          TG_BOT_TOKEN="TODO"
+          APP_HOME=${4:-/home/asharov/people_circles/v2}
+          
+          export TG_BOT_TOKEN
+          export APP_HOME
+          export BOT_VERSION
+          export APP_VERSION
+          
+          docker compose up -f ./infra/docker-compose.yml -d --remove-orphans --no-build
+          docker compose -f ./infra/docker-compose.yml ps
