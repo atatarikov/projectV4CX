@@ -85,6 +85,7 @@ jobs:
 
   deploy:
     runs-on: self-hosted
+    needs: build
     outputs:
       version: ${{ steps.set_version.outputs.safe_version }}
     steps:
@@ -108,6 +109,6 @@ jobs:
 
       - name: Deploy
         run: |
-          Stub deployment works
+          echo "stub deployment works"
           #docker compose -f "$COMPOSE_FILE" up -d --remove-orphans --no-build
           #docker compose -f "$COMPOSE_FILE" ps
