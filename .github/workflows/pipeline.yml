@@ -1,0 +1,84 @@
+name: "CI/CD Pipeline"
+
+on:
+  push:
+    branches:
+      - 'main'
+      - 'release/**'
+
+concurrency:
+  group: cicd-pipeline-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.pull_request.head.ref || github.ref }}
+
+env:
+  registry_url: ghcr.io
+  image_repo_app: "people-circles/v2_app"
+  image_repo_bot: "people-circles/v2_bot"
+
+jobs:
+  build:
+    permissions:
+      contents: write
+      packages: write
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.set_version.outputs.safe_version }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: all
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set application version
+        id: set_version
+        uses: kvendingoldo/git-flow-action@v2.2.0
+        with:
+          enable_github_release: true
+          auto_release_branches: main
+          tag_prefix_release: "v"
+          github_token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (v2_app)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ${{ env.registry_url }}/${{ env.image_repo_app }}:latest
+            ${{ env.registry_url }}/${{ env.image_repo_app }}:${{ steps.set_version.outputs.safe_version }}
+
+      - name: Build and push (v2_bot)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./bot
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ${{ env.registry_url }}/${{ env.image_repo_bot }}:latest
+            ${{ env.registry_url }}/${{ env.image_repo_bot }}:${{ steps.set_version.outputs.safe_version }}
+
+      - name: Print image version
+        run: echo ${{ steps.set_version.outputs.safe_version }}
