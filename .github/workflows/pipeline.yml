@@ -82,3 +82,32 @@ jobs:
 
       - name: Print image version
         run: echo ${{ steps.set_version.outputs.safe_version }}
+
+  deploy:
+    runs-on: nmishin-dc
+    outputs:
+      version: ${{ steps.set_version.outputs.safe_version }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 0
+
+#      - name: Login to GitHub Container Registry
+#        if: ${{ secrets.REGISTRY_USERNAME != '' }}
+#        run: echo "$REGISTRY_PASSWORD" | docker login ghcr.io -u "$REGISTRY_USERNAME" --password-stdin
+#        env:
+#          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+#          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+
+      - name: Deploy
+        run: |
+          Stub deployment works
+          #docker compose -f "$COMPOSE_FILE" up -d --remove-orphans --no-build
+          #docker compose -f "$COMPOSE_FILE" ps
