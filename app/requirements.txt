@@ -10,3 +10,4 @@ gunicorn
 pymysql
 mysqlclient
 mysql-connector-python
+cryptography
