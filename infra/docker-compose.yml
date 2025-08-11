@@ -29,8 +29,8 @@ services:
     environment:
       TZ: Etc/GMT+3
       BOT_TOKEN: ${BOT_TOKEN}
-      API_URL: http://todo.com
-      MAP_URL: http://todo.com
+      API_URL: http://home.mks.org.ru:4000
+      MAP_URL: http://home.mks.org.ru:4000
       BOT_NAME: people_circles
       HELP_USERNAMES: kvendingoldo
     volumes:
