@@ -18,17 +18,18 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 # Настройка логирования
 logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+    level=logging.DEBUG,
+    format='%(asctime)s - %(levelname)s - %(funcName)s - %(lineno)d - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
 state_storage = StateMemoryStorage()
 
+# state_storage=state_storage
 bot = telebot.TeleBot(
-    BOT_TOKEN, state_storage=state_storage, use_class_middlewares=True, parse_mode="HTML"
+    BOT_TOKEN, use_class_middlewares=True, parse_mode="HTML"
 )
-# bot.setup_middleware(storage)
-
+#bot.setup_middleware(state_storage)
 bot.add_custom_filter(custom_filters.StateFilter(bot))
 
 # Регистрация всех обработчиков
