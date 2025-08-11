@@ -86,6 +86,7 @@ jobs:
   deploy:
     runs-on: self-hosted
     needs: build
+    environment: dev
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
