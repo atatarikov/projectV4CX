@@ -86,8 +86,6 @@ jobs:
   deploy:
     runs-on: self-hosted
     needs: build
-    outputs:
-      version: ${{ steps.set_version.outputs.safe_version }}
     steps:
       - uses: actions/checkout@v4
         if: github.event_name == 'pull_request'
@@ -110,8 +108,8 @@ jobs:
         run: |
           echo "Deploy people circles"
           
-          BOT_VERSION="${{ steps.set_version.outputs.safe_version }}"
-          APP_VERSION="${{ steps.set_version.outputs.safe_version }}"
+          BOT_VERSION="${{ needs.build.outputs.safe_version }}"
+          APP_VERSION="${{ needs.build.outputs.safe_version }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
           APP_HOME=${4:-/home/asharov/people_circles/v2}
           
