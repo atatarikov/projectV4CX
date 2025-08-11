@@ -6,12 +6,40 @@ import os
 from sqlalchemy.exc import IntegrityError
 from slugify import slugify
 from datetime import datetime, timezone
+from urllib.parse import quote_plus
 
 
-# Инициализация приложения и подключение к SQLite
 app = Flask(__name__, template_folder="templates", static_folder="static")
 basedir = os.path.abspath(os.path.dirname(__file__))
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(basedir, "data.db")
+
+DB_URI = os.getenv("DB_URI")
+if DB_URI:
+    app.config["SQLALCHEMY_DATABASE_URI"] = DB_URI
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(basedir, "data.db")
+
+default_sqlite_uri = f"sqlite:///{os.path.join(basedir, 'data.db')}"
+
+# Example MySQL env variables (optional: set in your .env or deployment)
+mysql_user = os.getenv("MYSQL_USERNAME", "root")
+mysql_pass = os.getenv("MYSQL_PASSWORD", "")
+mysql_host = os.getenv("MYSQL_HOST", "localhost")
+mysql_port = os.getenv("MYSQL_PORT", "3306")
+mysql_db = os.getenv("MYSQL_DATABASE", "")
+
+# Build MySQL URI if database name is provided
+mysql_uri = ""
+if mysql_db:
+    mysql_uri = (
+        f"mysql+pymysql://{quote_plus(mysql_user)}:{quote_plus(mysql_pass)}"
+        f"@{mysql_host}:{mysql_port}/{mysql_db}?charset=utf8mb4"
+    )
+
+# Use DB_URI env, else MySQL if configured, else SQLite
+app.config["SQLALCHEMY_DATABASE_URI"] = (
+        os.getenv("DB_URI") or mysql_uri or default_sqlite_uri
+)
+
 # TODO
 # load_dotenv()
 # DATABASE_URI = os.getenv("DATABASE_URI")

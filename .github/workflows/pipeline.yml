@@ -100,12 +100,11 @@ jobs:
         with:
           fetch-depth: 0
 
-#      - name: Login to GitHub Container Registry
-#        if: ${{ secrets.REGISTRY_USERNAME != '' }}
-#        run: echo "$REGISTRY_PASSWORD" | docker login ghcr.io -u "$REGISTRY_USERNAME" --password-stdin
-#        env:
-#          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
-#          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      - name: Login to GitHub Container Registry
+        run: echo "$REGISTRY_PASSWORD" | docker login ghcr.io -u "$REGISTRY_USERNAME" --password-stdin
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
 
       - name: Deploy
         run: |
@@ -113,12 +112,12 @@ jobs:
           
           BOT_VERSION="${{ steps.set_version.outputs.safe_version }}"
           APP_VERSION="${{ steps.set_version.outputs.safe_version }}"
-          TG_BOT_TOKEN="TODO"
+          BOT_TOKEN=${{ secrets.BOT_TOKEN }}
           APP_HOME=${4:-/home/asharov/people_circles/v2}
           
-          export TG_BOT_TOKEN
           export APP_HOME
           export BOT_VERSION
+          export BOT_TOKEN
           export APP_VERSION
           
           docker compose up -f ./infra/docker-compose.yml -d --remove-orphans --no-build
