@@ -120,5 +120,5 @@ jobs:
           export BOT_TOKEN
           export APP_VERSION
           
-          docker compose up -f ./infra/docker-compose.yml -d --remove-orphans --no-build
+          docker compose -f ./infra/docker-compose.yml up -d --remove-orphans --no-build
           docker compose -f ./infra/docker-compose.yml ps
