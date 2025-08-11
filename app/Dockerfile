@@ -25,7 +25,7 @@ RUN apk update \
  && apk del build-deps gcc g++
 
 USER people_circles
-COPY .. ${HOME}/app/
+COPY . ${HOME}/app/
 
 WORKDIR ${HOME}/app/
 
