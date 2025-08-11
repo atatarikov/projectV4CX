@@ -51,7 +51,7 @@ services:
       TZ: Etc/GMT+3
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: root
-      MYSQL_HOST: circles.mysql
+      MYSQL_HOST: circles.v2.mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: people_circles
     volumes:
