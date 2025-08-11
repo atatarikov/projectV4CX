@@ -21,19 +21,16 @@ def register_handlers(bot: TeleBot):
 
     @bot.callback_query_handler(func=lambda call: call.data == "my_groups")
     def show_user_groups(call: CallbackQuery):
-        username = call.from_user.username
         bot.answer_callback_query(call.id)
-
-        groups = api_get(f"users/{username}/groups")
-        if groups is None:
+        result, e = api_get(f"user/{call.from_user.id}/groups")
+        if e:
             handle_api_error(bot, call.message.chat.id, call.message.message_id)
             return
-
+        groups = result["data"]
         if not groups:
             bot.edit_message_text(
                 add_comm_main_menu(
-                    """Вы не участвуете ни в одной группе.
-                    Попросите ссылку на вступление у Администратора группы."""
+                    """🤔Вы не участвуете ни в одной группе.\nПопросите ссылку на вступление у Администратора группы.🔑"""
                 ),
                 call.message.chat.id,
                 call.message.message_id,
@@ -58,19 +55,16 @@ def register_handlers(bot: TeleBot):
     def leave_group(call: CallbackQuery):
         bot.answer_callback_query(call.id)
         group_id = call.data.split("_")[-1]
-        username = call.from_user.username
 
-        result = api_delete(f"leave-group/{group_id}", {"telegram_login": username})
+        result, e = api_delete(
+            f"group/{group_id}/leave", {"telegram_id": call.from_user.id}
+        )
 
-        if result is None:
+        if e:
             handle_api_error(bot, call.message.chat.id, call.message.message_id)
             return
 
-        msg = (
-            result.get("message", "Ошибка при выходе из группы.")
-            if result
-            else "Неизвестная ошибка"
-        )
+        msg = result.get("message", "Ошибка при выходе из группы.")
         bot.edit_message_text(
             add_comm_main_menu(msg), call.message.chat.id, call.message.message_id
         )
@@ -88,14 +82,13 @@ def register_handlers(bot: TeleBot):
 
     @bot.callback_query_handler(func=lambda call: call.data == "list_managed_groups")
     def list_managed_groups(call: CallbackQuery):
-        username = call.from_user.username
         bot.answer_callback_query(call.id)
 
-        groups = api_get(f"admin-groups/{username}")
-        if groups is None:
+        result, e = api_get(f"user/{call.from_user.id}/admin-groups")
+        if e:
             handle_api_error(bot, call.message.chat.id, call.message.message_id)
             return
-
+        groups = result["data"]
         if not groups:
             bot.edit_message_text(
                 add_comm_main_menu("У вас нет групп, которыми вы управляете."),
@@ -122,11 +115,12 @@ def register_handlers(bot: TeleBot):
     @bot.callback_query_handler(func=lambda call: call.data.startswith("delete_group_"))
     def delete_group(call: CallbackQuery):
         group_id = call.data.split("_")[-1]
-        username = call.from_user.username
 
-        result = api_delete(f"delete-group/{group_id}/{username}")
+        result, e = api_delete(
+            f"group/{group_id}/delete", {"telegram_id": call.from_user.id}
+        )
 
-        if result is None:
+        if e:
             handle_api_error(bot, call.message.chat.id, call.message.message_id)
             return
 
@@ -156,19 +150,18 @@ def register_handlers(bot: TeleBot):
     @bot.message_handler(state=AddGroupState.title)
     def receive_group_title(message: Message):
         title = message.text
-        username = message.from_user.username
 
-        payload = {"title": title, "telegram_login": username}
+        payload = {"title": title, "telegram_id": message.from_user.id}
 
-        result = api_post("add-group", payload)
+        result, e = api_post("group/create", payload)
 
-        if result is None:
+        if e:
             handle_api_error(bot, message.chat.id)
             bot.delete_state(message.from_user.id, message.chat.id)
             return
-
-        if "group_link" in result:
-            link = f"https://t.me/{BOT_NAME}?start=join_{result['group_link']}"
+        data = result["data"]
+        if "group_link" in data:
+            link = f"https://t.me/{BOT_NAME}?start=join_{data['group_link']}"
             bot.send_message(
                 message.chat.id, f"Группа создана ✅\n🔗 Ссылка для приглашения: {link}"
             )

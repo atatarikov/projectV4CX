@@ -30,6 +30,8 @@ def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):
 
     markup.add(InlineKeyboardButton("Мои локации📍", callback_data="locations"))
 
+    # markup.add(InlineKeyboardButton("Мои группы 🤝", callback_data="my_groups"))
+
     markup.add(InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"))
 
     return markup
@@ -53,11 +55,14 @@ def training_keyboard(user_tg: User, training_stage: int):
         # if training_stage == 0:
         #     map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
 
-        markup.add(InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓", url=map_url_with_user))
+        markup.add(
+            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓", url=map_url_with_user)
+        )
 
         markup.add(
             InlineKeyboardButton(
-                "📍Научись добавлять локации, ШАГ 2 🤓", callback_data="training_add_location"
+                "📍Научись добавлять локации, ШАГ 2 🤓",
+                callback_data="training_add_location",
             )
         )
         return markup
@@ -65,13 +70,16 @@ def training_keyboard(user_tg: User, training_stage: int):
         # Стадия 1  Добавить локацию
     if training_stage == 2:
         markup.add(
-            InlineKeyboardButton("Добавить локацию 📍, ШАГ 2", callback_data="add_location")
+            InlineKeyboardButton(
+                "Добавить локацию 📍, ШАГ 2", callback_data="add_location"
+            )
         )
 
     if training_stage == 3:
         markup.add(
             InlineKeyboardButton(
-                "📝Список моих локаций, ШАГ 3 🤓", callback_data="training_list_locations"
+                "📝Список моих локаций, ШАГ 3 🤓",
+                callback_data="training_list_locations",
             )
         )
         return markup
@@ -116,10 +124,10 @@ def location_action_keyboard(location_id: str = None):
         )
     else:
         markup.add(
-            InlineKeyboardButton("Список моих локаций 📝", callback_data="list_locations"),
             InlineKeyboardButton(
-                "Добавить локацию📍", callback_data="add_location"
+                "Список моих локаций 📝", callback_data="list_locations"
             ),
+            InlineKeyboardButton("Добавить локацию📍", callback_data="add_location"),
             InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"),
         )
     return markup

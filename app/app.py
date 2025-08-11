@@ -273,7 +273,7 @@ def join_group(group_link):
         new_user_group = UserGroup(group_id=group.id, user_id=user.id)
         db.session.add(new_user_group)
         db.session.commit()
-        return success_response(f"Пользователь добавлен в группу {group.title}")
+        return success_response(f"Пользователь добавлен в группу <b>{group.title}</b>")
     except Exception as e:
         db.session.rollback()
         return error_response("Ошибка при добавлении в группу", 500, str(e))
@@ -448,7 +448,9 @@ def delete_location(location_id):
 
     location = Location.query.filter_by(id=location_id, user_id=user.id).first()
     if not location:
-        return success_response("Локация не найдена, уже удалена,  или не принадлежит вам", 203)
+        return success_response(
+            "Локация не найдена, уже удалена,  или не принадлежит вам", 203
+        )
 
     try:
         db.session.delete(location)
@@ -468,11 +470,11 @@ def delete_location(location_id):
 def check_invite_code(invite_code):
     group = Group.query.filter_by(group_link=invite_code).first()
     if not group:
-        return error_response("Код приглашения недействителен", 404)
+        return success_response("Код приглашения недействителен", {"valid": False})
 
     return success_response(
         "Код приглашения действителен",
-        {"group_id": group.id, "group_title": group.title},
+        {"group_id": group.id, "group_title": group.title, "valid": True},
     )
 
 

@@ -3,11 +3,7 @@
 from telebot.types import Message
 from telebot import TeleBot
 import logging
-from utils.texts import (
-    ABOUT_MESSAGE,
-    HELP_MESSAGE,
-    main_message
-)
+from utils.texts import ABOUT_MESSAGE, HELP_MESSAGE, main_message
 from utils.api import (
     api_get,
     api_post,
@@ -37,18 +33,18 @@ def register_handlers(bot: TeleBot):
         # Deep link: /start join_abc123
         if len(args) > 1 and args[1].startswith("join_"):
             # invite_code = args[1][len("join_") :] Иде, постоянно ошибку показывал пеп
-            invite_code = args[1].split("join_", 1)[1]
+            group_link = args[1].split("join_", 1)[1]
             logger.info(
-                f"@{user_tg.username} использует ссылку приглашения: {invite_code}"
+                f"@{user_tg.username} использует ссылку приглашения: {group_link}"
             )
 
             # Проверка валидности ссылки
-            response = api_get(f"check-invite-code/{invite_code}")
-            if response is None:
+            response, e = api_get(f"invite/{group_link}/check")
+            if e:
                 handle_api_error(bot, message.chat.id)
                 return
-
-            if not response.get("valid"):
+            data = response["data"]
+            if not data.get("valid"):
                 bot.reply_to(
                     message,
                     add_comm_main_menu("Эта ссылка недействительна или устарела."),
@@ -56,14 +52,14 @@ def register_handlers(bot: TeleBot):
                 return
 
             # Присоединяем пользователя к группе
-            join_resp = api_post(
-                f"join-group/{invite_code}", {"telegram_id": user_tg.id}
+            response, e = api_post(
+                f"group/{group_link}/join", {"telegram_id": user_tg.id}
             )
-            if join_resp is None:
+            if e:
                 handle_api_error(bot, message.chat.id)
                 return
 
-            join_msg = join_resp.get("message", "Не удалось присоединиться к группе.")
+            join_msg = response.get("message", "Не удалось присоединиться к группе.")
             bot.reply_to(message, add_comm_main_menu(join_msg))
 
             # Если пользователь уже был в группе, НЕ отправляем ещё одно приветствие

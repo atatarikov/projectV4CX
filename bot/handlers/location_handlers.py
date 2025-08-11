@@ -217,6 +217,7 @@ def register_handlers(bot: TeleBot):
                         bot, message.from_user, message.chat.id
                     ),
                 )
+                bot.delete_state(message.from_user.id, message.chat.id)
                 return
             bot.send_message(
                 message.chat.id,
