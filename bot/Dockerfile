@@ -1,21 +1,32 @@
-# Используем официальную сборку Python с минималистичным дистрибутивом Debian Buster
-FROM python:3.10-slim-buster
+FROM python:3.13-alpine
 
-# Объявляем переменную среды для предотвращения кеширования pyc файлов
-ENV PYTHONDONTWRITEBYTECODE=1
+#
+# Create a base UID/GID and SUID/SGID which will be used by container
+#
+RUN addgroup -S --gid 1000 people_circles \
+ && adduser -S -G people_circles -u 1000 -s /bin/bash people_circles \
+ && mkdir -p /run/user/1000 \
+ && chown -R people_circles /run/user/1000 /home/people_circles \
+ && echo people_circles:100000:65536 | tee /etc/subuid | tee /etc/subgid
 
-# Включаем режим буферизации вывода
-ENV PYTHONUNBUFFERED=1
+ENV HOME=/home/people_circles \
+    USER=people_circles \
+    XDG_RUNTIME_DIR=/run/user/1000 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
-# Настраиваем рабочую директорию
-WORKDIR /usr/src/app
+RUN mkdir -p ${HOME}/bot
+COPY requirements.txt ${HOME}/bot
 
-# Копируем requirements.txt и устанавливаем зависимости
-COPY ./requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apk update \
+ && apk add --virtual build-deps gcc g++ python3-dev musl-dev \
+ && apk add --no-cache mariadb-dev \
+ && pip3 install --upgrade pip \
+ && pip3 install --no-cache-dir -r ${HOME}/bot/requirements.txt \
+ && apk del build-deps gcc g++
 
-# Копируем остальные файлы приложения
-COPY . .
+USER people_circles
+COPY . ${HOME}/bot/
 
-# Определяем точку входа для запуска бота
-CMD ["python", "./main.py"]
+WORKDIR ${HOME}/bot/
+ENTRYPOINT ["python3", "main.py"]
