@@ -119,5 +119,8 @@ jobs:
           export BOT_TOKEN
           export APP_VERSION
           
+          rm -f ${APP_HOME}/caddy/Caddyfile
+          cp ./infra/Caddyfile ${APP_HOME}/caddy/Caddyfile
+          
           docker compose -f ./infra/docker-compose.yml up -d --remove-orphans --no-build
           docker compose -f ./infra/docker-compose.yml ps

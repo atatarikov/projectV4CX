@@ -57,5 +57,21 @@ services:
     volumes:
       - ${APP_HOME}/data/app:/usr/src/app
 
+  caddy:
+    container_name: circles.v2.caddy
+    image: caddy:2
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${APP_HOME}/caddy/data:/data
+      - ${APP_HOME}/caddy/config:/config
+      - ${APP_HOME}/caddy/Caddyfile:/etc/caddy/Caddyfile
+    environment:
+      - DOMAIN="people-circles.com"
+    networks:
+      - circles
+
 networks:
   circles:
