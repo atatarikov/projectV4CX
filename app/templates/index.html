@@ -274,20 +274,10 @@
       // Загрузка точек
       async function loadMapData() {
         try {
-<!--          const response = await fetch('/api/all-map-data');-->
-<!--          const data = await response.json();-->
-        const data = {
-          "locations": [
-            { "description": "123", "first_name": "Alexander", "latitude": 41.7065, "longitude": 44.8114, "username": "kvendingoldo" },
-            { "description": "Живу где-то тут, буду рад встретиться.", "first_name": "Андрей", "latitude": 59.7422, "longitude": 30.4743, "username": "tatarikov" },
-            { "description": "1233", "first_name": "Alexander", "latitude": 41.6386, "longitude": 41.7092, "username": "kvendingoldo" },
-            { "description": "Моя  Вторая тестовая точка", "first_name": "Alexander", "latitude": 41.567, "longitude": 43.7214, "username": "kvendingoldo" },
-            { "description": "Часто тут бываю, можно встретиться", "first_name": "Андрей", "latitude": 60.0609, "longitude": 30.4576, "username": "tatarikov" },
-            { "description": "Парк", "first_name": "Елена", "latitude": 53.6292, "longitude": 55.9344, "username": "ElenaOzturk" },
-            { "description": "Тест", "first_name": "Anton", "latitude": 50.0539, "longitude": 19.9237, "username": "Danton0305" },
-            { "description": "еще одна тестовая лока", "first_name": "Alexander", "latitude": 55.7508, "longitude": 37.6713, "username": "kvendingoldo" }
-          ]
-        };
+          const response = await fetch('/api/all-map-data');
+          const data = await response.json();
+
+          // debug
           console.log(data);
 
           data.locations.forEach(loc => {
@@ -363,8 +353,8 @@
 
         await loadMapData();
 
-        addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
-        addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
+        //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
+        //addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
       });
 
       function addTestPoint(coords, username, imgUrl, description) {
