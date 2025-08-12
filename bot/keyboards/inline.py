@@ -1,4 +1,5 @@
-# keyboards/inline.py
+# -*- coding: utf-8 -*-
+
 from telebot import TeleBot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, User
 from config import MAP_URL, FINAL_STAGE_TRAINING

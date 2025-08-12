@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*-
+
 from telebot.types import Message, ReplyKeyboardRemove, CallbackQuery
 from telebot import TeleBot
 import logging

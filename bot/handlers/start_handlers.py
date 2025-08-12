@@ -1,4 +1,4 @@
-# handlers/start_handlers.py
+# -*- coding: utf-8 -*-
 
 from telebot.types import Message
 from telebot import TeleBot

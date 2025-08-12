@@ -1,4 +1,4 @@
-# handlers/group_handlers.py
+# -*- coding: utf-8 -*-
 
 from telebot import TeleBot
 from telebot.types import CallbackQuery, Message
