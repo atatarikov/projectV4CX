@@ -187,7 +187,6 @@
 
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
 <script>
-
     const DefaultIcon = L.icon({
       iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
       iconSize: [36, 36],
@@ -202,7 +201,7 @@
 
 
       // Объявления
-      let map, lightLayer, darkLayer, hotLayer;
+      let map, lightLayer, darkLayer, osmLayer;
       let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
       const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM HOT'];
 
@@ -218,11 +217,11 @@
         attribution: '&copy; OpenStreetMap contributors, CartoDB'
       });
 
-      hotLayer = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+      osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team'
       });
 
-      const themes = [lightLayer, darkLayer, hotLayer];
+      const themes = [lightLayer, darkLayer, osmLayer];
 
       // Всегда держим на карте один базовый слой
       function setTheme(index) {
@@ -289,7 +288,6 @@
             let marker;
 
             if (hasAvatar) {
-              // Кастомный маркер-аватар
               const avatarIcon = L.divIcon({
                 className: 'custom-icon',
                 html: `<img src="${avatarUrl}" alt="${loc.name || 'user'}"
@@ -300,16 +298,29 @@
               });
               marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
             } else {
-              // Нет аватарки — идём дефолтным (теперь это твой пин)
               marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
             }
 
+            if (imgUrl) {
+                popupAvatar = avatarUrl
+            } else {
+                popupAvatar = 'https://cdn-icons-png.flaticon.com/512/219/219986.png'
+            }
+
             const popup = `
-              <div style="font-family: Arial; font-size: 14px;">
-                <b>${loc.first_name || 'Пользователь'}</b><br/>
-                ${loc.username ? `<a href="https://t.me/${loc.username}" target="_blank">@${loc.username}</a><br/>` : ''}
-                ${loc.description || ''}
-              </div>
+                <div class="popup-header">
+                    <img class="popup-avatar" src="${img}" alt="avatar" />
+                     <div>
+                        <div class="popup-username">
+                            <a href="https://t.me/${loc.username}" target="_blank" class="popup-link">
+                                ${loc.username}
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="popup-description">
+                    ${loc.description}
+                </div>
             `;
             marker.bindPopup(popup);
           });
@@ -348,42 +359,47 @@
         addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
       });
 
-      // Тестовая точка
-  function addTestPoint(coords, username, imgUrl, description) {
-    let marker;
+      function addTestPoint(coords, username, imgUrl, description) {
+        let marker;
 
-    if (imgUrl) {
-      // с аватаркой (divIcon)
-      const testIcon = L.divIcon({
-        className: 'custom-icon',
-        html: `<img src="${imgUrl}" alt="${username}"
-                  onerror="this.onerror=null;this.src='https://i.pravatar.cc/80?u=fallback'">`,
-        iconSize: [50, 50],
-        iconAnchor: [25, 50],
-        popupAnchor: [0, -50]
-      });
-      marker = L.marker(coords, { icon: testIcon, title: username }).addTo(map);
-    } else {
-      // без аватарки — используем глобальный дефолтный пин
-      marker = L.marker(coords, { title: username }).addTo(map);
-    }
+        if (imgUrl) {
+          // с аватаркой (divIcon)
+          const testIcon = L.divIcon({
+            className: 'custom-icon',
+            html: `<img src="${imgUrl}" alt="${username}"
+                      onerror="this.onerror=null;this.src='https://i.pravatar.cc/80?u=fallback'">`,
+            iconSize: [50, 50],
+            iconAnchor: [25, 50],
+            popupAnchor: [0, -50]
+          });
+          marker = L.marker(coords, { icon: testIcon, title: username }).addTo(map);
+        } else {
+          // без аватарки — используем глобальный дефолтный пин
+          marker = L.marker(coords, { title: username }).addTo(map);
+        }
 
-    const popup = `
-      <div class="popup-card">
-        <div class="popup-header">
-          ${imgUrl ? `<img class="popup-avatar" src="${imgUrl}" alt="avatar" />` : ''}
-          <div>
-            <div class="popup-username">${username}</div>
-            <a class="popup-link" href="#" onclick="return false;">@${username}</a>
-          </div>
-        </div>
-        <div class="popup-groups">
-          <div>Описание: ${description}</div>
-          <div>Координаты: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}</div>
-        </div>
-      </div>`;
-    marker.bindPopup(popup);
-  }
+        if (imgUrl) {
+            popupAvatar = imgUrl
+        } else {
+            popupAvatar = 'https://cdn-icons-png.flaticon.com/512/219/219986.png'
+        }
+        const popup = `
+            <div class="popup-header">
+                <img class="popup-avatar" src="${popupAvatar}" alt="avatar" />
+                <div>
+                    <div class="popup-username">
+                        <a href="https://t.me/${username}" target="_blank" class="popup-link">
+                            ${username}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="popup-description">
+                ${description}
+            </div>
+       `;
+        marker.bindPopup(popup);
+      }
 </script>
 </body>
 </html>
