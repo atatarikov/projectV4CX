@@ -1,4 +1,4 @@
-# texts.py
+# -*- coding: utf-8 -*-
 
 HELP_USERNAMES = "@kvendingoldo, @tatarikov"
 

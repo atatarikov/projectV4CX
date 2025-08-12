@@ -1,4 +1,4 @@
-# utils/states.py
+# -*- coding: utf-8 -*-
 
 from telebot.handler_backends import State, StatesGroup
 

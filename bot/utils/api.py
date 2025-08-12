@@ -1,4 +1,4 @@
-# utils/api.py
+# -*- coding: utf-8 -*-
 
 import requests
 import logging
@@ -8,7 +8,7 @@ from telebot.types import User
 from keyboards.inline import add_comm_main_menu
 from typing import Tuple, Optional, Dict, Any
 
-import avatar
+from utils import avatar
 
 logger = logging.getLogger(__name__)
 
