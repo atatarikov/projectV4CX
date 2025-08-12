@@ -298,7 +298,7 @@
             const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
             const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
 
-            const hasAvatar = loc.user_id && await checkImage(avatarUrl);
+            const hasAvatar = loc.user_id && await checkImage(avatarFlaskUrl);
             const finalAvatarUrl = hasAvatar ? avatarFlaskUrl : avatarDefaultUrl;
 
             const avatarIcon = L.divIcon({
