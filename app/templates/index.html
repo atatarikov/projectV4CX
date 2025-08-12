@@ -187,20 +187,17 @@
 
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
 <script>
-    const DefaultIcon = L.icon({
-      iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
-      iconSize: [36, 36],
-      iconAnchor: [18, 36],   // "остриё" у нижней точки
-      popupAnchor: [0, -30],
-      shadowUrl: null
-    });
+      const DefaultIcon = L.icon({
+        iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 36],   // "остриё" у нижней точки
+        popupAnchor: [0, -30],
+        shadowUrl: null
+      });
 
-    // ГЛОБАЛЬНО переопределяем дефолтный маркер
-    L.Marker.prototype.options.icon = DefaultIcon;
+        // ГЛОБАЛЬНО переопределяем дефолтный маркер
+      L.Marker.prototype.options.icon = DefaultIcon;
 
-
-
-      // Объявления
       let map, lightLayer, darkLayer, osmLayer;
       let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
       const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM'];
@@ -279,6 +276,7 @@
         try {
           const response = await fetch('/api/all-map-data');
           const data = await response.json();
+          console.log(data);
 
           data.locations.forEach(loc => {
             const hasAvatar = !!loc.user_id; // или своя логика наличия аватарки
