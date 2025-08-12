@@ -1,4 +1,12 @@
-{$DOMAIN} {
-    encode gzip
-    reverse_proxy app:5000
+{
+  email kvendingoldo@gmail.com
+}
+
+${DOMAIN} {
+  tls {
+    dns cloudflare {env.CF_API_TOKEN}
+  }
+
+  encode gzip
+  reverse_proxy app:5000
 }

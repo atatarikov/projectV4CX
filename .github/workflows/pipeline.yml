@@ -13,6 +13,7 @@ env:
   registry_url: ghcr.io
   image_repo_app: "people-circles/v2_app"
   image_repo_bot: "people-circles/v2_bot"
+  image_repo_caddy: "people-circles/v2_caddy"
 
 jobs:
   build:
@@ -80,6 +81,17 @@ jobs:
             ${{ env.registry_url }}/${{ env.image_repo_bot }}:latest
             ${{ env.registry_url }}/${{ env.image_repo_bot }}:${{ steps.set_version.outputs.safe_version }}
 
+      - name: Build and push (v2_caddy)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./bot
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          tags: |
+            ${{ env.registry_url }}/${{ env.image_repo_caddy }}:latest
+            ${{ env.registry_url }}/${{ env.image_repo_caddy }}:${{ steps.set_version.outputs.safe_version }}
+
       - name: Print image version
         run: echo ${{ steps.set_version.outputs.safe_version }}
 
@@ -109,6 +121,7 @@ jobs:
         run: |
           echo "Deploy people circles"
           
+          CF_API_TOKEN=${{ secrets.CF_API_TOKEN }}
           BOT_VERSION="${{ needs.build.outputs.safe_version }}"
           APP_VERSION="${{ needs.build.outputs.safe_version }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
@@ -118,6 +131,7 @@ jobs:
           export BOT_VERSION
           export BOT_TOKEN
           export APP_VERSION
+          export CF_API_TOKEN
           
           rm -f ${APP_HOME}/caddy/Caddyfile
           cp ./infra/Caddyfile ${APP_HOME}/caddy/Caddyfile

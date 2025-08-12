@@ -59,7 +59,7 @@ services:
 
   caddy:
     container_name: circles.v2.caddy
-    image: caddy:2
+    image: ghcr.io/people-circles/v2_caddy:${APP_VERSION}
     restart: always
 #    ports:
 #      - "80:80"
@@ -69,7 +69,9 @@ services:
       - ${APP_HOME}/caddy/config:/config
       - ${APP_HOME}/caddy/Caddyfile:/etc/caddy/Caddyfile
     environment:
-      - DOMAIN="people-circles.com"
+      - DOMAIN="allaroundyou.fun"
+      - CF_API_TOKEN="${CF_API_TOKEN}"
+
     networks:
       - circles
 
