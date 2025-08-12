@@ -121,7 +121,7 @@ jobs:
         run: |
           echo "Deploy people circles"
           
-          CF_API_TOKEN=${{ secrets.CF_API_TOKEN }}
+          CF_API_TOKEN="${{ secrets.CF_API_TOKEN }}"
           BOT_VERSION="${{ needs.build.outputs.safe_version }}"
           APP_VERSION="${{ needs.build.outputs.safe_version }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
