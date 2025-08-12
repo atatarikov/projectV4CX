@@ -33,8 +33,9 @@ services:
       MAP_URL: https://allaroundyou.fun:4000
       BOT_NAME: people_circles_bot
       HELP_USERNAMES: kvendingoldo
+      STORAGE_PATH: /tmp/file_storage
     volumes:
-      - ${APP_HOME}/data/django_media_root:/tmp/django_media_root:rw
+      - ${APP_HOME}/data/file_storage:/tmp/file_storage:rw
 
   app:
     container_name: circles.v2.app

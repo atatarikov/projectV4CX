@@ -8,6 +8,8 @@ from telebot.types import User
 from keyboards.inline import add_comm_main_menu
 from typing import Tuple, Optional, Dict, Any
 
+import avatar
+
 logger = logging.getLogger(__name__)
 
 
@@ -139,6 +141,20 @@ def get_training_stage(bot: TeleBot, user_tg: User, chat_id):
             "Не удалось зарегистрировать пользователя",
         )
         return
+
+    # Download user avatar
+    tg_uid = user_tg.id
+    logging.debug(f"[{tg_uid}] Trying to get photos for user")
+    try:
+        photos = bot.get_user_profile_photos(tg_uid)
+        if len(photos.photos) > 0:
+            logging.debug(f"[{tg_uid}] Photos are available")
+            pfp = photos.photos[0][0]
+            url = bot.get_file_url(pfp.file_id)
+            avatar.download_avatar(tg_uid, url)
+    except:
+        pass
+
     training_stage = user_data.training_stage
     # storage.set_data("training_stage", training_stage)
     # with bot.retrieve_data(user_tg.id, chat_id) as data:
