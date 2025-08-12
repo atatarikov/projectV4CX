@@ -12,5 +12,5 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 BOT_NAME = os.getenv("BOT_NAME")
 HELP_USERNAMES = os.getenv("HELP_USERNAMES")
 TIMEOUT = int(os.getenv("TIMEOUT", 10))
-STORAGE_PATH = os.getenv("STORAGE_PATH")
+STORAGE_PATH = os.getenv("STORAGE_PATH", "./storage")
 FINAL_STAGE_TRAINING = 4

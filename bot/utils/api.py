@@ -151,9 +151,12 @@ def get_training_stage(bot: TeleBot, user_tg: User, chat_id):
             logging.debug(f"[{tg_uid}] Photos are available")
             pfp = photos.photos[0][0]
             url = bot.get_file_url(pfp.file_id)
-            avatar.download_avatar(tg_uid, url)
-    except:
-        pass
+            logging.debug(f"[{tg_uid}] photo url is {url}")
+            file_path = avatar.download_avatar(tg_uid, url)
+            logging.debug(f"[{tg_uid}] file path is {url}")
+            logging.info(file_path)
+    except Exception as ex:
+        logger.error(ex)
 
     training_stage = user_data.training_stage
     # storage.set_data("training_stage", training_stage)
