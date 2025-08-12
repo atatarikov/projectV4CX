@@ -121,17 +121,21 @@ jobs:
         run: |
           echo "Deploy people circles"
           
-          CF_API_TOKEN="${{ secrets.CF_API_TOKEN }}"
-          BOT_VERSION="${{ needs.build.outputs.safe_version }}"
           APP_VERSION="${{ needs.build.outputs.safe_version }}"
+          BOT_VERSION="${{ needs.build.outputs.safe_version }}"
+          CADDY_VERSION="${{ needs.build.outputs.safe_version }}"
+          
+          CF_API_TOKEN="${{ secrets.CF_API_TOKEN }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
+
           APP_HOME=${4:-/home/asharov/people_circles/v2}
           
-          export APP_HOME
-          export BOT_VERSION
-          export BOT_TOKEN
           export APP_VERSION
+          export BOT_VERSION
+          export CADDY_VERSION
           export CF_API_TOKEN
+          export BOT_TOKEN
+          export APP_HOME
           
           rm -f ${APP_HOME}/caddy/Caddyfile
           cp ./infra/Caddyfile ${APP_HOME}/caddy/Caddyfile

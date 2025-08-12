@@ -45,8 +45,8 @@ services:
         condition: service_started
     networks:
       - circles
-    ports:
-      - "4000:5000"
+#    ports:
+#      - "4000:5000"
     environment:
       TZ: Etc/GMT+3
       MYSQL_USERNAME: root
@@ -59,18 +59,20 @@ services:
 
   caddy:
     container_name: circles.v2.caddy
-    image: ghcr.io/people-circles/v2_caddy:${APP_VERSION}
+    image: ghcr.io/people-circles/v2_caddy:${CADDY_VERSION}
     restart: always
-#    ports:
-#      - "80:80"
-#      - "443:443"
+    ports:
+      - "4000:4000"
+      - "4001:4001"
     volumes:
       - ${APP_HOME}/caddy/data:/data
       - ${APP_HOME}/caddy/config:/config
       - ${APP_HOME}/caddy/Caddyfile:/etc/caddy/Caddyfile
     environment:
       - DOMAIN="allaroundyou.fun"
-      - CF_API_TOKEN="${CF_API_TOKEN}"
+      - HTTP_PORT=4000
+      - HTTPS_PORT=4001
+      - CF_API_TOKEN=${CF_API_TOKEN}
 
     networks:
       - circles
