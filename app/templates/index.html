@@ -281,33 +281,37 @@
           console.log(data);
 
           data.locations.forEach(loc => {
-          console.log(loc);
-            const hasAvatar = !!loc.user_id; // или своя логика наличия аватарки
-            const avatarUrl = `/images/${loc.user_id}.jpg`;
-            const fallbackUrl = `https://i.pravatar.cc/80?u=${encodeURIComponent(loc.user_id || 'fallback')}`;
+            console.log(loc);
 
-            let marker;
-            let popupAvatar;
+            const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
+            const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
 
-            if (hasAvatar) {
-              const avatarIcon = L.divIcon({
+            let finalAvatarUrl = avatarDefaultUrl;
+
+            if (loc.user_id) {
+                try {
+                    const res = await fetch(avatarUrl, { method: 'HEAD' });
+                    if (res.ok) {
+                        finalAvatarUrl = avatarFlaskUrl;
+                    }
+                } catch (err) {
+                    console.warn(`Failed to fetch avatar for ${loc.user_id}:`, err);
+                }
+            }
+
+            const avatarIcon = L.divIcon({
                 className: 'custom-icon',
-                html: `<img src="${avatarUrl}" alt="${loc.name || 'user'}"
-                           onerror="this.onerror=null;this.src='${fallbackUrl}'">`,
+                html: `<img src="${finalAvatarUrl}" alt="${loc.name || 'user'}">`,
                 iconSize: [50, 50],
                 iconAnchor: [25, 50],
                 popupAnchor: [0, -50]
-              });
-              marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
-              popupAvatar = avatarUrl
-            } else {
-              marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
-              popupAvatar = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
-            }
+            });
+
+            marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
 
             const popup = `
                 <div class="popup-header">
-                    <img class="popup-avatar" src="${popupAvatar}" alt="avatar" />
+                    <img class="popup-avatar" src="${finalAvatarUrl}" alt="avatar" />
 
                     <div class="popup-username">
                         <a href="https://t.me/${loc.username}" target="_blank" class="popup-link">
