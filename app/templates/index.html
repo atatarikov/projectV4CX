@@ -274,16 +274,30 @@
       // Загрузка точек
       async function loadMapData() {
         try {
-          const response = await fetch('/api/all-map-data');
-          const data = await response.json();
+<!--          const response = await fetch('/api/all-map-data');-->
+<!--          const data = await response.json();-->
+        const data = {
+          "locations": [
+            { "description": "123", "first_name": "Alexander", "latitude": 41.7065, "longitude": 44.8114, "username": "kvendingoldo" },
+            { "description": "Живу где-то тут, буду рад встретиться.", "first_name": "Андрей", "latitude": 59.7422, "longitude": 30.4743, "username": "tatarikov" },
+            { "description": "1233", "first_name": "Alexander", "latitude": 41.6386, "longitude": 41.7092, "username": "kvendingoldo" },
+            { "description": "Моя  Вторая тестовая точка", "first_name": "Alexander", "latitude": 41.567, "longitude": 43.7214, "username": "kvendingoldo" },
+            { "description": "Часто тут бываю, можно встретиться", "first_name": "Андрей", "latitude": 60.0609, "longitude": 30.4576, "username": "tatarikov" },
+            { "description": "Парк", "first_name": "Елена", "latitude": 53.6292, "longitude": 55.9344, "username": "ElenaOzturk" },
+            { "description": "Тест", "first_name": "Anton", "latitude": 50.0539, "longitude": 19.9237, "username": "Danton0305" },
+            { "description": "еще одна тестовая лока", "first_name": "Alexander", "latitude": 55.7508, "longitude": 37.6713, "username": "kvendingoldo" }
+          ]
+        };
           console.log(data);
 
           data.locations.forEach(loc => {
+          console.log(loc);
             const hasAvatar = !!loc.user_id; // или своя логика наличия аватарки
             const avatarUrl = `/media/${loc.user_id}.jpg`;
             const fallbackUrl = `https://i.pravatar.cc/80?u=${encodeURIComponent(loc.user_id || 'fallback')}`;
 
             let marker;
+            let popupAvatar;
 
             if (hasAvatar) {
               const avatarIcon = L.divIcon({
@@ -295,25 +309,20 @@
                 popupAnchor: [0, -50]
               });
               marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
+              popupAvatar = avatarUrl
             } else {
               marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
-            }
-
-            if (imgUrl) {
-                popupAvatar = avatarUrl
-            } else {
-                popupAvatar = 'https://cdn-icons-png.flaticon.com/512/219/219986.png'
+              popupAvatar = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
             }
 
             const popup = `
                 <div class="popup-header">
-                    <img class="popup-avatar" src="${img}" alt="avatar" />
-                     <div>
-                        <div class="popup-username">
-                            <a href="https://t.me/${loc.username}" target="_blank" class="popup-link">
-                                ${loc.username}
-                            </a>
-                        </div>
+                    <img class="popup-avatar" src="${popupAvatar}" alt="avatar" />
+
+                    <div class="popup-username">
+                        <a href="https://t.me/${loc.username}" target="_blank" class="popup-link">
+                            ${loc.username}
+                        </a>
                     </div>
                 </div>
                 <div class="popup-description">
@@ -322,8 +331,9 @@
             `;
             marker.bindPopup(popup);
           });
-        } catch {
+        } catch (e) {
           showNotification('Не удалось загрузить данные карты', true);
+          console.log(e);
         }
       }
 
