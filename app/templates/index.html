@@ -302,6 +302,7 @@
 
             if (loc.user_id) {
                 try {
+                    console.log(avatarFlaskUrl);
                     await checkImage(avatarFlaskUrl);
                     finalAvatarUrl = avatarFlaskUrl;
                 } catch (err) {
