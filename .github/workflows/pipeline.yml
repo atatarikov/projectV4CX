@@ -84,7 +84,7 @@ jobs:
       - name: Build and push (v2_caddy)
         uses: docker/build-push-action@v6
         with:
-          context: ./bot
+          context: ./caddy
           push: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
