@@ -1,17 +1,17 @@
 {
-  http_port ${HTTP_PORT}
-  https_port ${HTTPS_PORT}
+	http_port {$HTTP_PORT}
+	https_port {$HTTPS_PORT}
 }
 
 {
-  email kvendingoldo@gmail.com
+	email kvendingoldo@gmail.com
 }
 
-${DOMAIN} {
-  tls {
-    dns cloudflare {env.CF_API_TOKEN}
-  }
+{$DOMAIN} {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
 
-  encode gzip
-  reverse_proxy app:5000
+	encode gzip
+	reverse_proxy app:5000
 }
