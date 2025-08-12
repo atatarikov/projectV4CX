@@ -532,7 +532,7 @@ def all_map_data():
                 "description": loc.description,
                 "first_name": loc.user.first_name,
                 "username": loc.user.username,
-                "user_id": loc.user.telegram_id,
+                "user_id": loc.user.telegram_id
             }
         )
 
