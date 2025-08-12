@@ -271,6 +271,18 @@
         }
       }
 
+        // Lightweight existence check without fetch/HEAD
+      function checkImage(url) {
+        return new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => resolve(true);   // exists and decodes
+            img.onerror = () => resolve(false); // 404/broken
+            img.decoding = 'async';
+            img.loading = 'eager';
+            img.src = url + `?t=${Date.now()}`; // cache-bust to avoid stale 404s during dev
+        });
+      }
+
       // Загрузка точек
       async function loadMapData() {
         try {
@@ -290,10 +302,8 @@
 
             if (loc.user_id) {
                 try {
-                    const res = await fetch(avatarUrl, { method: 'HEAD' });
-                    if (res.ok) {
-                        finalAvatarUrl = avatarFlaskUrl;
-                    }
+                    await checkImage(avatarFlaskUrl);
+                    finalAvatarUrl = avatarFlaskUrl;
                 } catch (err) {
                     console.warn(`Failed to fetch avatar for ${loc.user_id}:`, err);
                 }
