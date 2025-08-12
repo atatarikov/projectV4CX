@@ -1,10 +1,8 @@
 {
 	http_port {$HTTP_PORT}
 	https_port {$HTTPS_PORT}
-}
-
-{
 	email kvendingoldo@gmail.com
+	debug
 }
 
 {$DOMAIN} {
