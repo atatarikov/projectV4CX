@@ -298,17 +298,8 @@
             const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
             const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
 
-            let finalAvatarUrl = avatarDefaultUrl;
-
-            if (loc.user_id) {
-                try {
-                    console.log(avatarFlaskUrl);
-                    await checkImage(avatarFlaskUrl);
-                    finalAvatarUrl = avatarFlaskUrl;
-                } catch (err) {
-                    console.warn(`Failed to fetch avatar for ${loc.user_id}:`, err);
-                }
-            }
+            const hasAvatar = loc.user_id && await checkImage(avatarUrl);
+            const finalAvatarUrl = hasAvatar ? avatarFlaskUrl : avatarDefaultUrl;
 
             const avatarIcon = L.divIcon({
                 className: 'custom-icon',
