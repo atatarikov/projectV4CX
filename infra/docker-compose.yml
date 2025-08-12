@@ -64,9 +64,6 @@ services:
     ports:
       - "4000:4000"
       - "4001:4001"
-    sysctls:
-      net.core.rmem_max: "8388608"
-      net.core.wmem_max: "8388608"
     volumes:
       - ${APP_HOME}/caddy/data:/data
       - ${APP_HOME}/caddy/config:/config
