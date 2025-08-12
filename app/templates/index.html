@@ -292,7 +292,7 @@
           // debug
           console.log(data);
 
-          data.locations.forEach(loc => {
+          for (const loc of data.locations) {
             console.log(loc);
 
             const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
