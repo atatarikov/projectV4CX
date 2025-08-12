@@ -33,7 +33,7 @@ services:
       MAP_URL: https://allaroundyou.fun:4000
       BOT_NAME: people_circles_bot
       HELP_USERNAMES: kvendingoldo
-      STORAGE_PATH: /tmp/file_storage
+      SHARED_STORAGE_PATH: /tmp/file_storage
     volumes:
       - ${APP_HOME}/data/file_storage:/tmp/file_storage:rw
 
@@ -55,8 +55,10 @@ services:
       MYSQL_HOST: circles.v2.mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: people_circles
+      SHARED_STORAGE_PATH: /tmp/file_storage
     volumes:
       - ${APP_HOME}/data/app:/usr/src/app
+      - ${APP_HOME}/data/file_storage:/tmp/file_storage:rw
 
   caddy:
     container_name: circles.v2.caddy

@@ -283,7 +283,7 @@
           data.locations.forEach(loc => {
           console.log(loc);
             const hasAvatar = !!loc.user_id; // или своя логика наличия аватарки
-            const avatarUrl = `/media/${loc.user_id}.jpg`;
+            const avatarUrl = `/images/${loc.user_id}.jpg`;
             const fallbackUrl = `https://i.pravatar.cc/80?u=${encodeURIComponent(loc.user_id || 'fallback')}`;
 
             let marker;

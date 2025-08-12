@@ -1,4 +1,6 @@
-from flask import Flask, request, jsonify, render_template
+# -*- coding: utf-8 -*-
+
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from marshmallow import Schema, fields
 from flask_migrate import Migrate
@@ -11,6 +13,8 @@ from urllib.parse import quote_plus
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 basedir = os.path.abspath(os.path.dirname(__file__))
+
+SHARED_STORAGE_PATH = os.getenv("SHARED_STORAGE_PATH", "./storage")
 
 DB_URI = os.getenv("DB_URI")
 if DB_URI:
@@ -180,6 +184,11 @@ def generate_unique_group_code(title: str) -> str:
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route('/images/<filename>')
+def serve_image(filename):
+    return send_from_directory(SHARED_STORAGE_PATH, filename)
 
 
 # --------------------------
