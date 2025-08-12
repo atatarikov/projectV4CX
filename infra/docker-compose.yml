@@ -31,7 +31,7 @@ services:
       BOT_TOKEN: ${BOT_TOKEN}
       API_URL: http://circles.v2.app:5000/api
       MAP_URL: https://allaroundyou.fun:4000
-      BOT_NAME: people_circles
+      BOT_NAME: people_circles_bot
       HELP_USERNAMES: kvendingoldo
     volumes:
       - ${APP_HOME}/data/django_media_root:/tmp/django_media_root:rw

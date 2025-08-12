@@ -1,46 +1,183 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <title>Карта локаций</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-    }
-    #map {
-      width: 100vw;
-      height: 100vh;
-    }
-    .theme-toggle {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      z-index: 1000;
-      background: white;
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-family: Arial, sans-serif;
-      cursor: pointer;
-      box-shadow: 0 0 5px rgba(0,0,0,0.3);
-    }
-    .notification {
-      position: absolute;
-      top: 50px;
-      left: 10px;
-      z-index: 1000;
-      background: white;
-      padding: 10px 15px;
-      border-radius: 8px;
-      font-family: Arial, sans-serif;
-      box-shadow: 0 0 5px rgba(0,0,0,0.3);
-      max-width: 300px;
-      display: none;
-    }
-  </style>
+    <meta charset="UTF-8"/>
+    <title>Карта локаций</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Material font -->
+
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"/>
+    <style>
+        html {
+          margin: 0;
+          padding: 0;
+          height: 100%;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif; /* Material font */
+            background-color: #f9f9f9; /* Light gray background */
+            margin: 0; /* Remove default margins */
+            padding: 20px; /* Padding around the content */
+        }
+
+        #map {
+            height: 95vh; /* Height of the map */
+            width: 100%; /* Full width */
+            border: 5px solid #e0e0e0; /* Light gray border */
+            border-radius: 12px; /* Rounded corners */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Shadow effect */
+            overflow: hidden; /* Clip overflowing content */
+            background-color: white; /* Map background color */
+        }
+
+        .custom-icon.leaflet-div-icon {
+          background: transparent;
+          border: none;
+        }
+
+        .leaflet-control-attribution {
+          display: none;
+        }
+
+        .leaflet-marker-icon img {
+          border-radius: 50%; /* Make the image round */
+          width: 30px;        /* Set width */
+          height: 30px;       /* Set height */
+          object-fit: cover;  /* Ensure the image fits nicely */
+        }
+
+        .popup-card {
+          background: linear-gradient(145deg, #ffffff, #f0f0f3);
+          border-radius: 12px;
+          padding: 15px;
+          box-shadow: 6px 6px 10px rgba(0, 0, 0, 0.15), -6px -6px 10px rgba(255, 255, 255, 0.5);
+          font-family: Arial, sans-serif;
+          color: #333;
+          width: 280px;
+        }
+
+        /* Header section */
+        .popup-header {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+
+        /* Avatar image styling */
+        .popup-avatar {
+          border-radius: 50%;
+          width: 60px;
+          height: 60px;
+          border: 2px solid #1e90ff;
+        }
+
+        .popup-username {
+          font-size: 1.2em;
+          font-weight: bold;
+        }
+
+        /* Link styling */
+        .popup-link {
+          text-decoration: none;
+          color: #1e90ff;
+          font-weight: bold;
+        }
+
+        /* Group section */
+        .popup-groups {
+          font-size: 0.9em;
+          margin-top: 8px;
+          color: #555;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        /* Group bubble styling */
+        .popup-group-bubble {
+          background-color: #1e90ff;
+          color: white;
+          padding: 4px 10px;
+          border-radius: 12px;
+          font-size: 0.85em;
+          box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.2);
+          transition: transform 0.1s ease;
+        }
+
+        .popup-group-bubble:hover {
+          background-color: #ff5722;
+          transform: scale(1.05);
+        }
+
+        /* Show groups button styling */
+        .show-groups-button {
+          background-color: #1e90ff;
+          color: white;
+          border: none;
+          border-radius: 5px;
+          padding: 5px 10px;
+          cursor: pointer;
+          font-size: 0.85em;
+          transition: background-color 0.2s;
+          margin-top: 6px; /* Space above the button */
+        }
+
+        .show-groups-button:hover {
+          background-color: #1c86ee;
+        }
+
+        /* Full group list (initially hidden) */
+        .popup-full-group-list {
+            display: none; /* Hidden by default */
+            margin-top: 10px; /* Add space above the list */
+            padding-left: 20px; /* Indent the list */
+            border-left: 2px solid #1e90ff; /* Add a left border for styling */
+        }
+
+        /* Description styling */
+        .popup-description {
+            background-color: #f9f9f9; /* Light gray background */
+            border: 1px solid #ddd;    /* Light border */
+            border-radius: 8px;        /* Rounded corners */
+            padding: 10px;             /* Inner padding */
+            margin-top: 10px;          /* Space above the description */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Shadow effect */
+            color: #555;               /* Darker text color for contrast */
+            font-size: 0.9em;          /* Slightly smaller font size */
+            line-height: 1.4;          /* Improve line height for readability */
+        }
+
+        .theme-toggle {
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 5px 10px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          cursor: pointer;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+        }
+        .notification {
+          position: absolute;
+          top: 50px;
+          left: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 10px 15px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+          max-width: 300px;
+          display: none;
+        }
+    </style>
 </head>
 <body>
 
@@ -50,131 +187,203 @@
 
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
 <script>
-  let map, lightLayer, darkLayer, isDark = false;
 
-  // Инициализация карты
-  map = L.map('map').setView([55.7558, 37.6173], 13);
+    const DefaultIcon = L.icon({
+      iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 36],   // "остриё" у нижней точки
+      popupAnchor: [0, -30],
+      shadowUrl: null
+    });
 
-  // Стили карты
-  lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors, CartoDB'
-  });
+    // ГЛОБАЛЬНО переопределяем дефолтный маркер
+    L.Marker.prototype.options.icon = DefaultIcon;
 
-  darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors, CartoDB'
-  });
 
-  lightLayer.addTo(map);
 
-  // Функция смены темы
-  function toggleTheme() {
-    if (isDark) {
-      map.removeLayer(darkLayer);
-      map.addLayer(lightLayer);
-    } else {
-      map.removeLayer(lightLayer);
-      map.addLayer(darkLayer);
-    }
-    isDark = !isDark;
-  }
+      // Объявления
+      let map, lightLayer, darkLayer, hotLayer;
+      let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
+      const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM HOT'];
 
-  // Функция показа уведомления
-  function showNotification(message, isError = false) {
-    const notification = document.getElementById('notification');
-    notification.textContent = message;
-    notification.style.display = 'block';
-    notification.style.backgroundColor = isError ? '#ffebee' : '#e8f5e9';
+      // Инициализация карты
+      map = L.map('map').setView([55.7558, 37.6173], 13);
 
-    setTimeout(() => {
-      notification.style.display = 'none';
-    }, 5000);
-  }
-
-  // Функция обновления стадии обучения
-  async function updateTrainingStage(telegramId, newStage) {
-    try {
-      const response = await fetch('/api/user/update_training_stage', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          telegram_id: telegramId,
-          new_training_stage: newStage
-        })
+      // Базовые слои
+      lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors, CartoDB'
       });
 
-      const data = await response.json();
+      darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors, CartoDB'
+      });
 
-      if (data.status === 'error') {
-        showNotification(`Ошибка: ${data.message}`, true);
-        return false;
+      hotLayer = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team'
+      });
+
+      const themes = [lightLayer, darkLayer, hotLayer];
+
+      // Всегда держим на карте один базовый слой
+      function setTheme(index) {
+        themes.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
+        map.addLayer(themes[index]);
+        currentThemeIndex = index;
+
+        // Обновляем текст на кнопке (если есть)
+        const btn = document.querySelector('.theme-toggle');
+        if (btn) btn.textContent = `🌗 Тема: ${THEME_NAMES[currentThemeIndex]} (нажми, чтобы сменить)`;
       }
 
-      showNotification(`Стадия обучения обновлена: ${newStage}`);
-      return true;
-    } catch (error) {
-      showNotification('Ошибка сети при обновлении стадии', true);
-      return false;
-    }
-  }
+      // Стартуем со светлой темы
+      setTheme(2);
 
-  // Функция загрузки точек на карту
-  async function loadMapData() {
-    try {
-      const response = await fetch('/api/all-map-data');
-      const data = await response.json();
+      // Кнопка переключения циклом: light → dark → hot → light ...
+      function toggleTheme() {
+        const next = (currentThemeIndex + 1) % themes.length;
+        setTheme(next);
+      }
+      window.toggleTheme = toggleTheme; // чтобы onclick в разметке работал
 
-      data.locations.forEach(loc => {
-        const marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
-        const popup = `
-          <div style="font-family: Arial; font-size: 14px;">
-            <b>${loc.first_name || 'Пользователь'}</b><br/>
-            ${loc.username ? `<a href="https://t.me/${loc.username}" target="_blank">@${loc.username}</a><br/>` : ''}
-            ${loc.description || ''}
-          </div>
-        `;
-        marker.bindPopup(popup);
+      // Уведомления
+      function showNotification(message, isError = false) {
+        const notification = document.getElementById('notification');
+        notification.textContent = message;
+        notification.style.display = 'block';
+        notification.style.backgroundColor = isError ? '#ffebee' : '#e8f5e9';
+        setTimeout(() => { notification.style.display = 'none'; }, 5000);
+      }
+
+      // Обновление стадии обучения
+      async function updateTrainingStage(telegramId, newStage) {
+        try {
+          const response = await fetch('/api/user/update_training_stage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telegram_id: telegramId, new_training_stage: newStage })
+          });
+          const data = await response.json();
+          if (data.status === 'error') {
+            showNotification(`Ошибка: ${data.message}`, true);
+            return false;
+          }
+          showNotification(`Стадия обучения обновлена: ${newStage}`);
+          return true;
+        } catch {
+          showNotification('Ошибка сети при обновлении стадии', true);
+          return false;
+        }
+      }
+
+      // Загрузка точек
+      async function loadMapData() {
+        try {
+          const response = await fetch('/api/all-map-data');
+          const data = await response.json();
+
+          data.locations.forEach(loc => {
+            const hasAvatar = !!loc.user_id; // или своя логика наличия аватарки
+            const avatarUrl = `/media/${loc.user_id}.jpg`;
+            const fallbackUrl = `https://i.pravatar.cc/80?u=${encodeURIComponent(loc.user_id || 'fallback')}`;
+
+            let marker;
+
+            if (hasAvatar) {
+              // Кастомный маркер-аватар
+              const avatarIcon = L.divIcon({
+                className: 'custom-icon',
+                html: `<img src="${avatarUrl}" alt="${loc.name || 'user'}"
+                           onerror="this.onerror=null;this.src='${fallbackUrl}'">`,
+                iconSize: [50, 50],
+                iconAnchor: [25, 50],
+                popupAnchor: [0, -50]
+              });
+              marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
+            } else {
+              // Нет аватарки — идём дефолтным (теперь это твой пин)
+              marker = L.marker([loc.latitude, loc.longitude]).addTo(map);
+            }
+
+            const popup = `
+              <div style="font-family: Arial; font-size: 14px;">
+                <b>${loc.first_name || 'Пользователь'}</b><br/>
+                ${loc.username ? `<a href="https://t.me/${loc.username}" target="_blank">@${loc.username}</a><br/>` : ''}
+                ${loc.description || ''}
+              </div>
+            `;
+            marker.bindPopup(popup);
+          });
+        } catch {
+          showNotification('Не удалось загрузить данные карты', true);
+        }
+      }
+
+      // Геолокация пользователя
+      map.locate({ setView: true, maxZoom: 15 });
+
+      map.on('locationfound', e => {
+        L.circleMarker(e.latlng, {
+          radius: 6, fillColor: '#3388ff', color: '#3388ff',
+          weight: 2, opacity: 1, fillOpacity: 0.6
+        }).addTo(map).bindPopup('Вы здесь').openPopup();
       });
-    } catch (error) {
-      showNotification('Не удалось загрузить данные карты', true);
+
+      map.on('locationerror', () => {
+        showNotification('Не удалось определить ваше местоположение', true);
+      });
+
+      // При загрузке
+      document.addEventListener('DOMContentLoaded', async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const telegramId = urlParams.get('uid');
+        const newTrainingStage = urlParams.get('nts');
+
+        if (telegramId && newTrainingStage) {
+          await updateTrainingStage(telegramId, newTrainingStage);
+        }
+
+        await loadMapData();
+
+        addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
+        addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
+      });
+
+      // Тестовая точка
+  function addTestPoint(coords, username, imgUrl, description) {
+    let marker;
+
+    if (imgUrl) {
+      // с аватаркой (divIcon)
+      const testIcon = L.divIcon({
+        className: 'custom-icon',
+        html: `<img src="${imgUrl}" alt="${username}"
+                  onerror="this.onerror=null;this.src='https://i.pravatar.cc/80?u=fallback'">`,
+        iconSize: [50, 50],
+        iconAnchor: [25, 50],
+        popupAnchor: [0, -50]
+      });
+      marker = L.marker(coords, { icon: testIcon, title: username }).addTo(map);
+    } else {
+      // без аватарки — используем глобальный дефолтный пин
+      marker = L.marker(coords, { title: username }).addTo(map);
     }
+
+    const popup = `
+      <div class="popup-card">
+        <div class="popup-header">
+          ${imgUrl ? `<img class="popup-avatar" src="${imgUrl}" alt="avatar" />` : ''}
+          <div>
+            <div class="popup-username">${username}</div>
+            <a class="popup-link" href="#" onclick="return false;">@${username}</a>
+          </div>
+        </div>
+        <div class="popup-groups">
+          <div>Описание: ${description}</div>
+          <div>Координаты: ${coords[0].toFixed(6)}, ${coords[1].toFixed(6)}</div>
+        </div>
+      </div>`;
+    marker.bindPopup(popup);
   }
-
-  // Центрируем по геопозиции пользователя
-  map.locate({ setView: true, maxZoom: 15 });
-
-  map.on('locationfound', e => {
-    const userMarker = L.circleMarker(e.latlng, {
-      radius: 6,
-      fillColor: '#3388ff',
-      color: '#3388ff',
-      weight: 2,
-      opacity: 1,
-      fillOpacity: 0.6
-    }).addTo(map).bindPopup("Вы здесь").openPopup();
-  });
-
-  map.on('locationerror', () => {
-    showNotification("Не удалось определить ваше местоположение", true);
-  });
-
-  // При загрузке страницы
-  document.addEventListener('DOMContentLoaded', async () => {
-    // Получаем параметры из URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const telegramId = urlParams.get('uid');
-    const newTrainingStage = urlParams.get('nts');
-
-    // Если есть параметры в URL, обновляем стадию обучения
-    if (telegramId && newTrainingStage) {
-      await updateTrainingStage(telegramId, newTrainingStage);
-    }
-
-    // Загружаем точки на карту
-    await loadMapData();
-  });
 </script>
-
 </body>
 </html>
