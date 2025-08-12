@@ -29,8 +29,8 @@ services:
     environment:
       TZ: Etc/GMT+3
       BOT_TOKEN: ${BOT_TOKEN}
-      API_URL: http://circles.v2.mysql:5000/api
-      MAP_URL: http://home.mks.org.ru:4000
+      API_URL: http://circles.v2.app:5000/api
+      MAP_URL: https://allaroundyou.fun:4000
       BOT_NAME: people_circles
       HELP_USERNAMES: kvendingoldo
     volumes:
