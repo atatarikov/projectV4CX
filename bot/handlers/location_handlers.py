@@ -46,7 +46,7 @@ def register_handlers(bot: TeleBot):
         bot.answer_callback_query(call.id)
         bot.send_message(
             call.message.chat.id,
-            "Что вы хотите сделать с локациями?",
+            "Что ты хочешь сделать с локациями?",
             reply_markup=location_action_keyboard(),
         )
 
@@ -63,14 +63,14 @@ def register_handlers(bot: TeleBot):
         if not locations:
             bot.send_message(
                 call.message.chat.id,
-                "У вас нет сохранённых локаций.",
+                "У тебя нет сохранённых локаций.",
                 reply_markup=add_another_location(call.from_user),
             )
             return
 
         bot.send_message(
             call.message.chat.id,
-            "Ваши локации:",
+            "Твои локации:",
         )
         for loc in locations:
             text = f"📍 <b>{loc['description']}</b>\nКоординаты: ({loc['latitude']}, {loc['longitude']})"
@@ -111,7 +111,7 @@ def register_handlers(bot: TeleBot):
         bot.answer_callback_query(call.id)
         bot.send_message(
             call.message.chat.id,
-            ("Введи описание для новой локации\n" "или отмените добавление /cancel"),
+            ("Введи описание для новой локации\n" "или отмени добавление /cancel"),
         )
         bot.set_state(
             call.from_user.id, AddLocationState.description, call.message.chat.id
@@ -131,9 +131,9 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             message.chat.id,
             (
-                "📍 Теперь, отправьте геопозицию через 📎 (кнопка 'Прикрепить' -> 'Геопозиция')\n"
-                "⚠️Можно приблезительную, помни о безопасности!⚠️\n"
-                "или отмените добавление /cancel"
+                "📍 Отправь геопозицию через 📎 ('Прикрепить' -> 'Геопозиция' или 'Место')\n"
+                "⚠️Можно приблезительную, — безопасность важнее всего!⚠️\n"
+                "или отмени добавление /cancel"
             ),
         )
         bot.set_state(message.from_user.id, AddLocationState.location, message.chat.id)
@@ -221,7 +221,7 @@ def register_handlers(bot: TeleBot):
                 return
             bot.send_message(
                 message.chat.id,
-                ("Локация успешно добавлена ✅\n мошешь добавить еще точки 🤗"),
+                ("✅Локация успешно добавлена\nМмошешь добавить еще точки 🤗"),
                 reply_markup=add_another_location(message.from_user),
             )
 
