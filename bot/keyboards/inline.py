@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from telebot import TeleBot
-from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, User
+from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, User, WebAppInfo
 from config import MAP_URL, FINAL_STAGE_TRAINING
 
 
@@ -27,7 +27,7 @@ def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):
 
     map_url_with_user = MAP_URL
     # map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
-    markup.add(InlineKeyboardButton("Открыть карту 🌍", url=map_url_with_user))
+    markup.add(InlineKeyboardButton("Открыть карту 🌍", web_app=WebAppInfo(url=map_url_with_user)))
 
     markup.add(InlineKeyboardButton("Мои локации📍", callback_data="locations"))
 
@@ -57,7 +57,7 @@ def training_keyboard(user_tg: User, training_stage: int):
         #     map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
 
         markup.add(
-            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓", url=map_url_with_user)
+            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓", web_app=WebAppInfo(url=map_url_with_user))
         )
 
         markup.add(
@@ -99,7 +99,7 @@ def add_another_location(user_tg):
         InlineKeyboardButton("Добавить локацию 📍", callback_data="add_location")
     )
 
-    markup.add(InlineKeyboardButton("Открыть карту 🌍", url=MAP_URL))
+    markup.add(InlineKeyboardButton("Открыть карту 🌍", web_app=WebAppInfo(url=MAP_URL)))
 
     markup.add(InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"))
 

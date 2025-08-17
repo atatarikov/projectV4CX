@@ -213,6 +213,7 @@ def register_handlers(bot: TeleBot):
                     text=main_message(training_stage).format(
                         first_name=message.from_user.first_name
                     ),
+                    parse_mode="MarkdownV2",
                     reply_markup=main_menu_keyboard(
                         bot, message.from_user, message.chat.id
                     ),

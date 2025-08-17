@@ -6,7 +6,7 @@ import logging
 from config import FINAL_STAGE_TRAINING
 from utils.texts import (
     main_message,
-    MAIN_MESSAGE_S4_FiNAL_TRANING,
+    MAIN_MESSAGE_S4_FINAL_TRAINING,
 )
 from utils.api import (
     api_get,
@@ -42,6 +42,7 @@ def register_handlers(bot: TeleBot):
             text=main_message(training_stage).format(
                 first_name=message.from_user.first_name
             ),
+            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
         )
 
@@ -63,6 +64,7 @@ def register_handlers(bot: TeleBot):
             text=main_message(training_stage).format(
                 first_name=message.from_user.first_name
             ),
+            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
         )
 
@@ -81,6 +83,7 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
+            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )
 
@@ -98,6 +101,7 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
+            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )
 
@@ -139,6 +143,6 @@ def register_handlers(bot: TeleBot):
             return
         bot.send_message(
             call.message.chat.id,
-            text=MAIN_MESSAGE_S4_FiNAL_TRANING,
+            text=MAIN_MESSAGE_S4_FINAL_TRAINING,
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )

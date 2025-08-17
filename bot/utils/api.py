@@ -54,14 +54,14 @@ def handle_api_error(
         message_id: ID сообщения для редактирования (если есть)
         text: Дополнительный текст перед сообщением об ошибке
     """
-    error_msg = "⚠️ Ошибка соединения с сервером. Попробуйте позже."
+    error_msg = "⚠️ Что-то пошло не так. Попробуйте позже."
     full_msg = f"{text}\n{error_msg}" if text else error_msg
     full_msg = add_comm_main_menu(full_msg)
     if message_id:
         try:
             bot.edit_message_text(chat_id=chat_id, message_id=message_id, text=full_msg)
         except Exception as e:
-            logger.error(f"Не удалось исправить собщение: {e}")
+            logger.error(f"Не удалось исправить сообщение: {e}")
             bot.send_message(chat_id, full_msg)
     else:
         bot.send_message(chat_id, full_msg)
