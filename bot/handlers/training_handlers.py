@@ -34,7 +34,7 @@ def register_handlers(bot: TeleBot):
             return
         bot.send_message(
             message.chat.id,
-            text="Отлично, как тольо у нас появится что-то новое, я дам тебе знать.\nТы всегда можешь пройти обучение заного /repeat_training",
+            text="Отлично, как только у нас появится что-то новое, я дам тебе знать.\nТы всегда можешь пройти обучение заново /repeat_training",
             reply_markup=ReplyKeyboardRemove(),
         )
         bot.send_message(
@@ -42,7 +42,6 @@ def register_handlers(bot: TeleBot):
             text=main_message(training_stage).format(
                 first_name=message.from_user.first_name
             ),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
         )
 
@@ -56,7 +55,7 @@ def register_handlers(bot: TeleBot):
             return
         bot.send_message(
             message.chat.id,
-            text="Отлично, наченем сначала.\nТы всегда можешь пропусть /skip_training",
+            text="Отлично, начнем сначала.\nТы всегда можешь пропустить это шаг с помощью команды /skip_training",
             reply_markup=ReplyKeyboardRemove(),
         )
         bot.send_message(
@@ -64,7 +63,6 @@ def register_handlers(bot: TeleBot):
             text=main_message(training_stage).format(
                 first_name=message.from_user.first_name
             ),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
         )
 
@@ -83,7 +81,6 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )
 
@@ -101,7 +98,6 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )
 

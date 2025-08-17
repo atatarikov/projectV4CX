@@ -30,7 +30,7 @@ def register_handlers(bot: TeleBot):
         if not groups:
             bot.edit_message_text(
                 add_comm_main_menu(
-                    """🤔Вы не участвуете ни в одной группе.\nПопросите ссылку на вступление у Администратора группы.🔑"""
+                    """🤔Вы не участвуете ни в одной группе.\nПопросите ссылку на вступление у администратора группы.🔑"""
                 ),
                 call.message.chat.id,
                 call.message.message_id,

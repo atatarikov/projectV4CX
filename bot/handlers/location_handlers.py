@@ -213,7 +213,6 @@ def register_handlers(bot: TeleBot):
                     text=main_message(training_stage).format(
                         first_name=message.from_user.first_name
                     ),
-                    parse_mode="MarkdownV2",
                     reply_markup=main_menu_keyboard(
                         bot, message.from_user, message.chat.id
                     ),
@@ -222,7 +221,7 @@ def register_handlers(bot: TeleBot):
                 return
             bot.send_message(
                 message.chat.id,
-                ("✅Локация успешно добавлена\nМмошешь добавить еще точки 🤗"),
+                ("✅Локация успешно добавлена\nМожешь добавить еще точки 🤗"),
                 reply_markup=add_another_location(message.from_user),
             )
 

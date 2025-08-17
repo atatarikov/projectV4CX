@@ -71,7 +71,6 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, user_tg, message.chat.id),
         )
 
@@ -123,6 +122,5 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
-            parse_mode="MarkdownV2",
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )
