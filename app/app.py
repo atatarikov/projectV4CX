@@ -486,13 +486,13 @@ def delete_location(location_id):
     location = Location.query.filter_by(id=location_id, user_id=user.id).first()
     if not location:
         return success_response(
-            "Локация не найдена, уже удалена,  или не принадлежит вам", 203
+            "Локация не найдена (она может быть уже удалена или не принадлежит вам)", 203
         )
 
     try:
         db.session.delete(location)
         db.session.commit()
-        return success_response("Локация успешно удалена")
+        return success_response(f"Локация {location_id} успешно удалена")
     except Exception as e:
         db.session.rollback()
         return error_response("Ошибка при удалении локации", 500, str(e))
