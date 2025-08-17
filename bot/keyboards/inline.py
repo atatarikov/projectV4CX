@@ -68,7 +68,7 @@ def training_keyboard(user_tg: User, training_stage: int):
         )
         return markup
 
-        # Стадия 1  Добавить локацию
+        # Стадия 1 Добавить локацию
     if training_stage == 2:
         markup.add(
             InlineKeyboardButton(
