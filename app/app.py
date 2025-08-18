@@ -71,7 +71,7 @@ class Location(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     latitude = db.Column(db.Float, nullable=False)
     longitude = db.Column(db.Float, nullable=False)
-    description = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text, nullable=False)
     user_id = db.Column(
         db.Integer, db.ForeignKey("user.id"), nullable=False, index=True
     )
@@ -87,7 +87,7 @@ class Location(db.Model):
 class Group(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     group_link = db.Column(db.String(255), unique=True, nullable=False)
-    title = db.Column(db.String(120), nullable=False)
+    title = db.Column(db.Text, nullable=False)
     admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     admin_user = db.relationship("User", backref=db.backref("admin_groups", lazy=True))
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
