@@ -100,7 +100,18 @@
           border-radius: 50%;
           width: 60px;
           height: 60px;
-          border: 2px solid #1e90ff;
+          border: 2px solid #ffffff;
+          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Avatar styling in map markers */
+        .custom-icon img {
+          border-radius: 50%;
+          border: 2px solid #ffffff;
+          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
 
         .popup-username {
@@ -1742,6 +1753,8 @@
           width: 80px;
           height: 80px;
           margin: 0 auto;
+          border: 2px solid #ffffff;
+          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
         }
 
         .mobile-view .popup-username {
@@ -1801,6 +1814,13 @@
           .filter-switcher button.active {
             background: #1e90ff;
             color: #ffffff;
+          }
+
+          /* Dark mode avatar styling */
+          .popup-avatar,
+          .custom-icon img {
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
           }
         }
 
