@@ -177,12 +177,64 @@
           max-width: 300px;
           display: none;
         }
+        
+        .user-filter {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 10px 15px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+          min-width: 200px;
+        }
+        
+        .user-filter select {
+          width: 100%;
+          padding: 8px;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          font-size: 14px;
+          background: white;
+        }
+        
+        .user-filter label {
+          display: block;
+          margin-bottom: 5px;
+          font-weight: bold;
+          color: #333;
+        }
+        
+        .clear-filter {
+          margin-top: 8px;
+          padding: 5px 10px;
+          background: #f44336;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+          width: 100%;
+        }
+        
+        .clear-filter:hover {
+          background: #d32f2f;
+        }
     </style>
 </head>
 <body>
 
 <div class="theme-toggle" onclick="toggleTheme()">🌗 Сменить тему</div>
 <div class="notification" id="notification"></div>
+<div class="user-filter">
+    <label for="userSelect">Фильтр по пользователю:</label>
+    <select id="userSelect" onchange="filterByUser()">
+        <option value="">Все пользователи</option>
+    </select>
+    <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
+</div>
 <div id="map"></div>
 
 <!-- Yandex.Metrika counter -->
@@ -215,6 +267,8 @@
       let map, lightLayer, darkLayer, osmLayer, stadiamapsLayer;
       let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
       const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM', 'stadiamaps'];
+      let currentMarkers = []; // Store current markers for easy removal
+      let allUsers = []; // Store all users for the filter
 
       // Инициализация карты
       map = L.map('map').setView([55.7558, 37.6173], 13);
@@ -305,9 +359,18 @@
       }
 
       // Загрузка точек
-      async function loadMapData() {
+      async function loadMapData(userId = null) {
         try {
-          const response = await fetch('/api/all-map-data');
+          // Clear existing markers
+          clearMarkers();
+          
+          // Build URL with filter if specified
+          let url = '/api/all-map-data';
+          if (userId) {
+            url += `?user_id=${userId}`;
+          }
+          
+          const response = await fetch(url);
           const data = await response.json();
 
           // debug
@@ -330,7 +393,8 @@
                 popupAnchor: [0, -50]
             });
 
-            marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
+            const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
+            currentMarkers.push(marker); // Store marker for later removal
 
             const popup = `
                 <div class="popup-header">
@@ -353,6 +417,70 @@
           console.log(e);
         }
       }
+
+      // Load users for the filter dropdown
+      async function loadUsers() {
+        try {
+          const response = await fetch('/api/users');
+          const data = await response.json();
+          
+          if (data.status === 'success') {
+            allUsers = data.data;
+            populateUserFilter();
+          }
+        } catch (e) {
+          console.log('Error loading users:', e);
+        }
+      }
+
+      // Populate the user filter dropdown
+      function populateUserFilter() {
+        const select = document.getElementById('userSelect');
+        
+        // Clear existing options except the first one
+        while (select.children.length > 1) {
+          select.removeChild(select.lastChild);
+        }
+        
+        // Add user options
+        allUsers.forEach(user => {
+          const option = document.createElement('option');
+          option.value = user.id;
+          option.textContent = user.username || user.first_name || `User ${user.id}`;
+          select.appendChild(option);
+        });
+      }
+
+      // Filter map by user
+      function filterByUser() {
+        const select = document.getElementById('userSelect');
+        const selectedUserId = select.value;
+        
+        if (selectedUserId) {
+          loadMapData(parseInt(selectedUserId));
+        } else {
+          loadMapData(); // Load all locations
+        }
+      }
+
+      // Clear filter and show all locations
+      function clearFilter() {
+        const select = document.getElementById('userSelect');
+        select.value = '';
+        loadMapData();
+      }
+
+      // Clear all markers from the map
+      function clearMarkers() {
+        currentMarkers.forEach(marker => {
+          map.removeLayer(marker);
+        });
+        currentMarkers = [];
+      }
+
+      // Make functions globally available
+      window.filterByUser = filterByUser;
+      window.clearFilter = clearFilter;
 
       // Геолокация пользователя
       map.locate({ setView: true, maxZoom: 15 });
@@ -378,6 +506,7 @@
           await updateTrainingStage(telegramId, newTrainingStage);
         }
 
+        await loadUsers(); // Load users for the filter dropdown
         await loadMapData();
 
         //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');

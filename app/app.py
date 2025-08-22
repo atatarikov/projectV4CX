@@ -517,7 +517,16 @@ def check_invite_code(invite_code):
 
 @app.route("/api/all-map-data", methods=["GET"])
 def all_map_data():
-    locations = Location.query.all()
+    # Get user filter from query parameter
+    user_id = request.args.get('user_id', type=int)
+    
+    if user_id:
+        # Filter locations by specific user
+        locations = Location.query.filter_by(user_id=user_id).all()
+    else:
+        # Get all locations
+        locations = Location.query.all()
+    
     result = []
     # TODO
     # т.к. логин (юзернейм может быть скрыт, то на карте нужно вывести хотябы имя, или так и написать "тебя не смогут написать...")
@@ -537,6 +546,27 @@ def all_map_data():
         )
 
     return jsonify({"locations": result}), 200
+
+
+@app.route("/api/users", methods=["GET"])
+def get_users():
+    """
+    Get all users for the filter dropdown
+    """
+    try:
+        users = User.query.all()
+        user_list = []
+        
+        for user in users:
+            user_list.append({
+                "id": user.telegram_id,
+                "first_name": user.first_name,
+                "username": user.username
+            })
+        
+        return success_response("Users retrieved successfully", user_list)
+    except Exception as e:
+        return error_response("Error retrieving users", 500, str(e))
 
 
 @app.before_first_request
