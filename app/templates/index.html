@@ -4,6 +4,10 @@
     <meta charset="UTF-8"/>
     <title>Карта локаций</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="telegram-web-app-ready" content="true"/>
+    <meta name="telegram-web-app-theme-color" content="#ffffff"/>
+    <meta name="telegram-web-app-bg-color" content="#ffffff"/>
+    <meta name="telegram-web-app-secondary-bg-color" content="#f8f9fa"/>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -22,18 +26,24 @@
             font-family: 'Roboto', sans-serif; /* Material font */
             background-color: #f9f9f9; /* Light gray background */
             margin: 0; /* Remove default margins */
-            padding: 20px; /* Padding around the content */
+            padding: 0; /* Remove padding for full screen */
+            height: 100vh; /* Full viewport height */
+            overflow: hidden; /* Prevent scrolling */
         }
 
         #map {
-            height: 95vh; /* Height of the map */
-            width: 100%; /* Full width */
-            border: 5px solid #e0e0e0; /* Light gray border */
-            border-radius: 12px; /* Rounded corners */
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Shadow effect */
+            height: 100vh; /* Full viewport height */
+            width: 100vw; /* Full viewport width */
+            border: none; /* Remove border for full screen */
+            border-radius: 0; /* Remove rounded corners for full screen */
+            box-shadow: none; /* Remove shadow for full screen */
             overflow: hidden; /* Clip overflowing content */
             background-color: white; /* Map background color */
-            margin-top: 10px; /* Add space above map */
+            margin: 0; /* Remove margins for full screen */
+            position: fixed; /* Fixed positioning for full screen */
+            top: 0; /* Position at top */
+            left: 0; /* Position at left */
+            z-index: 1; /* Ensure map is above other elements */
         }
 
         /* Ensure map doesn't overlap with filters */
@@ -253,7 +263,7 @@
         }
 
         /* Theme toggle positioning - separate from filters */
-        .theme-toggle {
+        .theme-toggle:not(.side-panel .theme-toggle) {
           position: absolute;
           top: 10px;
           left: 10px;
@@ -273,7 +283,9 @@
 
         /* Theme toggle in side panel */
         .side-panel .theme-toggle {
-          position: static;
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
           width: 100%;
           background: #f8f9fa;
           border: 1px solid #e9ecef;
@@ -286,6 +298,7 @@
           box-shadow: none;
           min-height: auto;
           transition: all 0.2s ease;
+          z-index: auto;
         }
 
         .side-panel .theme-toggle:hover {
@@ -293,7 +306,36 @@
           border-color: #6c757d;
         }
 
+        /* Mobile side panel theme toggle */
+        .mobile-view .side-panel .theme-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          margin: 0;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .mobile-view .side-panel .theme-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
         .side-panel .cluster-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
           width: 100%;
           background: #f8f9fa;
           border: 1px solid #e9ecef;
@@ -306,9 +348,36 @@
           box-shadow: none;
           min-height: auto;
           transition: all 0.2s ease;
+          z-index: auto;
         }
 
         .side-panel .cluster-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        /* Mobile side panel cluster toggle */
+        .mobile-view .side-panel .cluster-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          margin: 0;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .mobile-view .side-panel .cluster-toggle:hover {
           background: #e9ecef;
           border-color: #6c757d;
         }
@@ -1781,14 +1850,14 @@
 
         /* Mobile theme toggle improvements */
         .mobile-view .theme-toggle {
-          position: fixed;
-          top: 20px;
-          left: 20px;
-          z-index: 10001;
+          position: static;
+          width: 100%;
+          margin: 0;
           border-radius: 12px;
           box-shadow: 0 4px 20px rgba(0,0,0,0.15);
           backdrop-filter: blur(10px);
           background: rgba(255, 255, 255, 0.9);
+          border: 1px solid #e9ecef;
         }
 
         /* Mobile filter improvements */
@@ -1913,8 +1982,108 @@
           }
         }
 
+        /* Telegram Web App dark theme support */
+        .dark-theme {
+          background-color: #212121 !important;
+          color: #ffffff !important;
+        }
+
+        .dark-theme #map {
+          background-color: #212121 !important;
+        }
+
+        .dark-theme .side-panel {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+        }
+
+        .dark-theme .side-panel-header {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-bottom-color: #444 !important;
+        }
+
+        .dark-theme .panel-section {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          position: relative;
+        }
+
+        .dark-theme .side-panel .theme-toggle,
+        .dark-theme .side-panel .cluster-toggle {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+        }
+
+        .dark-theme .side-panel .theme-toggle:hover,
+        .dark-theme .side-panel .cluster-toggle:hover {
+          background: #3a3a3a !important;
+          border-color: #555 !important;
+        }
+
+        .dark-theme .filter-section {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+        }
+
+        .dark-theme .side-panel-toggle {
+          background: linear-gradient(145deg, #2d2d2d, #1a1a1a) !important;
+          color: #ffffff !important;
+        }
+
+        /* Mobile dark theme improvements */
+        .mobile-view.dark-theme .side-panel {
+          background: #2d2d2d !important;
+        }
+
+        .mobile-view.dark-theme .side-panel-header {
+          background: #2d2d2d !important;
+          border-bottom-color: #444 !important;
+        }
+
+        .mobile-view.dark-theme .panel-section {
+          background: #2d2d2d !important;
+          position: relative;
+        }
+
+        .mobile-view.dark-theme .filter-section {
+          background: #2d2d2d !important;
+          border-color: #444 !important;
+        }
+
+        .mobile-view.dark-theme .theme-toggle,
+        .mobile-view.dark-theme .cluster-toggle {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+        }
+
+        .mobile-view.dark-theme .theme-toggle:hover,
+        .mobile-view.dark-theme .cluster-toggle:hover {
+          background: #3a3a3a !important;
+          border-color: #555 !important;
+        }
+
         /* Mobile styles for filters */
         @media (max-width: 768px) {
+          /* Full screen map for mobile */
+          #map {
+            height: 100vh !important;
+            width: 100vw !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+          }
+
           .user-filter,
           .group-filter,
           .tag-filter {
@@ -2098,7 +2267,7 @@
           position: fixed;
           top: 20px;
           right: 20px;
-          z-index: 1000;
+          z-index: 1003;
           background: linear-gradient(145deg, #ffffff, #f0f0f3);
           border: none;
           border-radius: 12px;
@@ -2123,6 +2292,19 @@
           font-size: 14px;
         }
 
+        /* Mobile side panel toggle */
+        .mobile-view .side-panel-toggle {
+          top: 15px;
+          right: 15px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          font-size: 13px;
+        }
+
+        .mobile-view .side-panel-toggle .toggle-text {
+          font-size: 13px;
+        }
+
         .side-panel {
           position: fixed;
           top: 0;
@@ -2131,7 +2313,7 @@
           height: 100vh;
           background: #ffffff;
           box-shadow: -6px 0 15px rgba(0, 0, 0, 0.1);
-          z-index: 1001;
+          z-index: 1002;
           transition: right 0.3s ease, transform 0.2s ease;
           overflow-y: auto;
           border-radius: 12px 0 0 12px;
@@ -2180,6 +2362,32 @@
 
         .side-panel-content {
           padding: 12px;
+          position: relative;
+        }
+
+        /* Mobile side panel improvements */
+        .mobile-view .side-panel {
+          width: 100vw;
+          right: -100vw;
+          border-radius: 0;
+        }
+
+        .mobile-view .side-panel.open {
+          right: 0;
+        }
+
+        .mobile-view .side-panel-header {
+          padding: 15px;
+          border-radius: 0;
+        }
+
+        .mobile-view .side-panel-header h3 {
+          font-size: 16px;
+        }
+
+        .mobile-view .side-panel-content {
+          padding: 10px;
+          position: relative;
         }
 
         .panel-section {
@@ -2188,6 +2396,7 @@
           background: #ffffff;
           border-radius: 12px;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          position: relative;
         }
 
         .panel-section h4 {
@@ -2204,11 +2413,37 @@
           font-weight: 500;
         }
 
+        /* Mobile panel section improvements */
+        .mobile-view .panel-section {
+          margin-bottom: 15px;
+          padding: 12px;
+          border-radius: 10px;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+          position: relative;
+        }
+
+        .mobile-view .panel-section h4 {
+          font-size: 15px;
+          margin-bottom: 12px;
+        }
+
+        .mobile-view .panel-section h5 {
+          font-size: 13px;
+          margin: 12px 0 8px 0;
+        }
+
         .filter-instructions {
           color: #666;
           font-size: 13px;
           margin-bottom: 15px;
           line-height: 1.4;
+        }
+
+        /* Mobile filter instructions */
+        .mobile-view .filter-instructions {
+          font-size: 12px;
+          margin-bottom: 12px;
+          line-height: 1.3;
         }
 
         .combined-filters {
@@ -2222,6 +2457,12 @@
           background: #ffffff;
           border-radius: 8px;
           border: 1px solid #e9ecef;
+        }
+
+        /* Mobile filter section */
+        .mobile-view .filter-section {
+          padding: 12px;
+          border-radius: 6px;
         }
 
         .select-all-container {
@@ -2635,6 +2876,32 @@
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
 <script>
+      // Инициализация Telegram Web App для полноэкранного режима
+      if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+
+        // Инициализируем Web App
+        tg.ready();
+
+        // Устанавливаем полноэкранный режим
+        tg.expand();
+
+        // Устанавливаем тему
+        if (tg.colorScheme === 'dark') {
+          document.body.classList.add('dark-theme');
+        }
+
+        // Логируем информацию о Web App
+        console.log('Telegram Web App initialized:', {
+          platform: tg.platform,
+          version: tg.version,
+          colorScheme: tg.colorScheme,
+          themeParams: tg.themeParams
+        });
+      } else {
+        console.log('Telegram Web App not available, running in browser mode');
+      }
+
       const DefaultIcon = L.icon({
         iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
         iconSize: [36, 36],
@@ -2755,14 +3022,44 @@
         clusteringEnabled = !clusteringEnabled;
 
         if (clusteringEnabled) {
+          // Включаем кластеризацию - добавляем кластер группу на карту
           map.addLayer(markerClusterGroup);
           document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВКЛ';
         } else {
+          // Отключаем кластеризацию - убираем кластер группу
           map.removeLayer(markerClusterGroup);
           document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВЫКЛ';
         }
+
+        // Переключаем режим маркеров
+        switchMarkersMode();
       }
       window.toggleClustering = toggleClustering; // чтобы onclick в разметке работал
+
+      // Функция для переключения маркеров между кластеризацией и обычным режимом
+      function switchMarkersMode() {
+        if (clusteringEnabled) {
+          // Переключаемся на кластеризацию
+          currentMarkers.forEach(marker => {
+            if (map.hasLayer(marker)) {
+              map.removeLayer(marker);
+            }
+            if (!markerClusterGroup.hasLayer(marker)) {
+              markerClusterGroup.addLayer(marker);
+            }
+          });
+        } else {
+          // Переключаемся на обычный режим
+          currentMarkers.forEach(marker => {
+            if (markerClusterGroup.hasLayer(marker)) {
+              markerClusterGroup.removeLayer(marker);
+            }
+            if (!map.hasLayer(marker)) {
+              map.addLayer(marker);
+            }
+          });
+        }
+      }
 
       // Уведомления
       function showNotification(message, isError = false) {
@@ -2964,7 +3261,14 @@
             });
 
             const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon });
-            markerClusterGroup.addLayer(marker); // Добавляем маркер в кластер группу
+
+            // Добавляем маркер в зависимости от состояния кластеризации
+            if (clusteringEnabled) {
+              markerClusterGroup.addLayer(marker); // Добавляем маркер в кластер группу
+            } else {
+              map.addLayer(marker); // Добавляем маркер напрямую на карту
+            }
+
             currentMarkers.push(marker); // Store marker for later removal
 
             console.log('Added marker for location:', {
@@ -3409,8 +3713,19 @@
       // Clear all markers from the map
       function clearMarkers() {
         console.log('Clearing markers. Current count:', currentMarkers.length);
-        // Очищаем кластер группу вместо удаления маркеров по одному
-        markerClusterGroup.clearLayers();
+
+        if (clusteringEnabled) {
+          // Если кластеризация включена, очищаем кластер группу
+          markerClusterGroup.clearLayers();
+        } else {
+          // Если кластеризация отключена, удаляем маркеры напрямую с карты
+          currentMarkers.forEach(marker => {
+            if (map.hasLayer(marker)) {
+              map.removeLayer(marker);
+            }
+          });
+        }
+
         currentMarkers = [];
         console.log('Markers cleared. New count:', currentMarkers.length);
       }
@@ -3805,11 +4120,23 @@
             popupAnchor: [0, -36]
           });
           marker = L.marker(coords, { icon: testIcon, title: username });
-          markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
+
+          // Добавляем маркер в зависимости от состояния кластеризации
+          if (clusteringEnabled) {
+            markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
+          } else {
+            map.addLayer(marker); // Добавляем маркер напрямую на карту
+          }
         } else {
           // без аватарки — используем глобальный дефолтный пин
           marker = L.marker(coords, { title: username });
-          markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
+
+          // Добавляем маркер в зависимости от состояния кластеризации
+          if (clusteringEnabled) {
+            markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
+          } else {
+            map.addLayer(marker); // Добавляем маркер напрямую на карту
+          }
         }
 
         if (imgUrl) {

@@ -8,19 +8,24 @@ from utils.api import (
     api_get,
     api_post,
     api_delete,
+    api_put,
     handle_api_error,
     get_training_stage,
     update_training_stage,
     get_all_tags,
+    get_location_by_id,
+    update_location,
 )
-from utils.states import AddLocationState
+from utils.states import AddLocationState, EditLocationState
 from keyboards.inline import (
     location_action_keyboard,
     add_another_location,
     main_menu_keyboard,
     tag_selection_keyboard,
+    edit_location_keyboard,
+    edit_cancel_keyboard,
 )
-from utils.texts import main_message
+from utils.texts import main_message, EDIT_LOCATION_MESSAGES
 
 
 logger = logging.getLogger(__name__)
@@ -298,8 +303,28 @@ def register_handlers(bot: TeleBot):
             logger.info(f"Final selected tags: {selected_tags}")
             logger.info(f"Location data: {data}")
 
-            # Создаем локацию с тегами
-            create_location_with_tags(bot, call, data, selected_tags)
+            # Проверяем, редактируем ли мы локацию или создаем новую
+            if data.get("editing_location_id"):
+                # Редактируем существующую локацию
+                location_id = data.get("editing_location_id")
+                update_data = {"tag_ids": [
+                    int(tag_id) for tag_id in selected_tags] if selected_tags else []}
+                result, error = update_location(location_id, update_data)
+
+                if error:
+                    logger.error(f"Error updating location tags: {error}")
+                    handle_api_error(bot, call.message.chat.id)
+                    return
+
+                bot.delete_state(call.from_user.id, call.message.chat.id)
+                bot.send_message(
+                    call.message.chat.id,
+                    EDIT_LOCATION_MESSAGES['success'],
+                    reply_markup=add_another_location(call.from_user)
+                )
+            else:
+                # Создаем новую локацию с тегами
+                create_location_with_tags(bot, call, data, selected_tags)
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_skip")
     def skip_tag_selection(call: CallbackQuery):
@@ -310,8 +335,28 @@ def register_handlers(bot: TeleBot):
 
         with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
             logger.info(f"Location data without tags: {data}")
-            # Создаем локацию без тегов
-            create_location_without_tags(bot, call, data)
+
+            # Проверяем, редактируем ли мы локацию или создаем новую
+            if data.get("editing_location_id"):
+                # Редактируем существующую локацию без тегов
+                location_id = data.get("editing_location_id")
+                update_data = {"tag_ids": []}
+                result, error = update_location(location_id, update_data)
+
+                if error:
+                    logger.error(f"Error updating location tags: {error}")
+                    handle_api_error(bot, call.message.chat.id)
+                    return
+
+                bot.delete_state(call.from_user.id, call.message.chat.id)
+                bot.send_message(
+                    call.message.chat.id,
+                    EDIT_LOCATION_MESSAGES['success'],
+                    reply_markup=add_another_location(call.from_user)
+                )
+            else:
+                # Создаем новую локацию без тегов
+                create_location_without_tags(bot, call, data)
 
     def create_location_with_tags(bot, call, data, selected_tags):
         """Создание локации с выбранными тегами"""
@@ -393,3 +438,252 @@ def register_handlers(bot: TeleBot):
         )
 
         bot.delete_state(call.from_user.id, call.message.chat.id)
+
+    # === ОБРАБОТЧИКИ РЕДАКТИРОВАНИЯ ЛОКАЦИЙ ===
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_location_"))
+    def edit_location_menu(call: CallbackQuery):
+        """Показать меню редактирования локации"""
+        bot.answer_callback_query(call.id)
+
+        location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} opening edit menu for location {location_id}")
+
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['start'],
+            reply_markup=edit_location_keyboard(location_id)
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_description_"))
+    def start_edit_description(call: CallbackQuery):
+        """Начать редактирование описания локации"""
+        bot.answer_callback_query(call.id)
+
+        location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} editing description for location {location_id}")
+
+        # Сохраняем ID локации для редактирования
+        with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            data["editing_location_id"] = location_id
+            data["editing_field"] = "description"
+
+        bot.set_state(call.from_user.id,
+                      EditLocationState.description, call.message.chat.id)
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['description'],
+            reply_markup=edit_cancel_keyboard()
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_position_"))
+    def start_edit_position(call: CallbackQuery):
+        """Начать редактирование позиции локации"""
+        bot.answer_callback_query(call.id)
+
+        location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} editing position for location {location_id}")
+
+        # Сохраняем ID локации для редактирования
+        with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            data["editing_location_id"] = location_id
+            data["editing_field"] = "position"
+
+        bot.set_state(call.from_user.id,
+                      EditLocationState.location, call.message.chat.id)
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['location'],
+            reply_markup=edit_cancel_keyboard()
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_tags_"))
+    def start_edit_tags(call: CallbackQuery):
+        """Начать редактирование тегов локации"""
+        bot.answer_callback_query(call.id)
+
+        location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} editing tags for location {location_id}")
+
+        # Сохраняем ID локации для редактирования
+        with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            data["editing_location_id"] = location_id
+            data["editing_field"] = "tags"
+
+        # Получаем доступные теги
+        tags_result, tags_error = get_all_tags()
+        if tags_error:
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        # Получаем текущие теги локации
+        location_result, location_error = get_location_by_id(location_id)
+        if location_error:
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        current_tags = location_result.get("data", {}).get("tags", [])
+        current_tag_ids = [tag["id"] for tag in current_tags]
+
+        # Сохраняем текущие теги
+        with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            data["selected_tags"] = current_tag_ids
+
+        bot.set_state(call.from_user.id, EditLocationState.tags,
+                      call.message.chat.id)
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['tags'],
+            reply_markup=tag_selection_keyboard(
+                current_tag_ids, tags_result.get("data", []))
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("back_to_location_"))
+    def back_to_location(call: CallbackQuery):
+        """Вернуться к просмотру локации"""
+        bot.answer_callback_query(call.id)
+
+        location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} returning to location {location_id}")
+
+        # Получаем информацию о локации
+        location_result, location_error = get_location_by_id(location_id)
+        if location_error:
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        location = location_result.get("data", {})
+        text = f"📍 <b>{location['description']}</b>\nКоординаты: ({location['latitude']}, {location['longitude']})"
+        keyboard = location_action_keyboard(location_id)
+
+        bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
+
+    @bot.callback_query_handler(func=lambda call: call.data == "cancel_edit")
+    def cancel_edit(call: CallbackQuery):
+        """Отменить редактирование"""
+        bot.answer_callback_query(call.id)
+
+        logger.info(f"User {call.from_user.id} cancelling edit")
+
+        bot.delete_state(call.from_user.id, call.message.chat.id)
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['cancelled'],
+            reply_markup=add_another_location(call.from_user)
+        )
+
+    # === ОБРАБОТЧИКИ СОСТОЯНИЙ РЕДАКТИРОВАНИЯ ===
+
+    @bot.message_handler(state=EditLocationState.description)
+    def receive_edit_description(message: Message):
+        """Получить новое описание для редактирования"""
+        logger.info(
+            f"User {message.from_user.id} provided new description: {message.text}")
+
+        with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
+            location_id = data.get("editing_location_id")
+            if not location_id:
+                bot.send_message(
+                    message.chat.id, "Ошибка: ID локации не найден")
+                return
+
+        # Обновляем описание
+        update_data = {"description": message.text}
+        result, error = update_location(location_id, update_data)
+
+        if error:
+            logger.error(f"Error updating location description: {error}")
+            handle_api_error(bot, message.chat.id)
+            return
+
+        bot.delete_state(message.from_user.id, message.chat.id)
+        bot.send_message(
+            message.chat.id,
+            EDIT_LOCATION_MESSAGES['success'],
+            reply_markup=add_another_location(message.from_user)
+        )
+
+    @bot.message_handler(state=EditLocationState.location, content_types=ALL_CONTENT_TYPES)
+    def handle_edit_location_state(message: Message):
+        """Обработать новую позицию для редактирования"""
+        logger.info(
+            f"User {message.from_user.id} sent new location data: content_type={message.content_type}")
+
+        if message.content_type == "location":
+            latitude = message.location.latitude
+            longitude = message.location.longitude
+        elif message.content_type == "venue":
+            latitude = message.venue.location.latitude
+            longitude = message.venue.location.longitude
+        else:
+            warning_msg = (
+                "❌ Ты находишься в режиме редактирования позиции.\n"
+                "Пожалуйста, отправь геопозицию через 📎 (кнопка 'Прикрепить' → 'Геопозиция' или 'Место')\n"
+                "Или отправь /cancel для отмены"
+            )
+            bot.send_message(message.chat.id, warning_msg)
+            return
+
+        with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
+            location_id = data.get("editing_location_id")
+            if not location_id:
+                bot.send_message(
+                    message.chat.id, "Ошибка: ID локации не найден")
+                return
+
+        # Обновляем позицию
+        update_data = {"latitude": latitude, "longitude": longitude}
+        result, error = update_location(location_id, update_data)
+
+        if error:
+            logger.error(f"Error updating location position: {error}")
+            handle_api_error(bot, message.chat.id)
+            return
+
+        bot.delete_state(message.from_user.id, message.chat.id)
+        bot.send_message(
+            message.chat.id,
+            EDIT_LOCATION_MESSAGES['success'],
+            reply_markup=add_another_location(message.from_user)
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data == "tags_done")
+    def finish_edit_tag_selection(call: CallbackQuery):
+        """Завершить выбор тегов для редактирования"""
+        bot.answer_callback_query(call.id)
+
+        logger.info(
+            f"User {call.from_user.id} finishing tag selection for edit")
+
+        with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            selected_tags = data.get("selected_tags", [])
+            location_id = data.get("editing_location_id")
+            logger.info(f"Final selected tags: {selected_tags}")
+            logger.info(f"Editing location ID: {location_id}")
+
+            if not location_id:
+                bot.send_message(call.message.chat.id,
+                                 "Ошибка: ID локации не найден")
+                return
+
+        # Обновляем теги
+        update_data = {"tag_ids": [
+            int(tag_id) for tag_id in selected_tags] if selected_tags else []}
+        result, error = update_location(location_id, update_data)
+
+        if error:
+            logger.error(f"Error updating location tags: {error}")
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        bot.delete_state(call.from_user.id, call.message.chat.id)
+        bot.send_message(
+            call.message.chat.id,
+            EDIT_LOCATION_MESSAGES['success'],
+            reply_markup=add_another_location(call.from_user)
+        )

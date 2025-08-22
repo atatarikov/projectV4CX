@@ -9,6 +9,12 @@ class AddLocationState(StatesGroup):
     tags = State()
 
 
+class EditLocationState(StatesGroup):
+    description = State()
+    location = State()
+    tags = State()
+
+
 class AddGroupState(StatesGroup):
     title = State()
 

@@ -128,7 +128,10 @@ def location_action_keyboard(location_id: str = None):
     if location_id:
         markup.add(
             InlineKeyboardButton(
-                "Удалить локацию", callback_data=f"delete_location_{location_id}"
+                "✏️ Редактировать", callback_data=f"edit_location_{location_id}"
+            ),
+            InlineKeyboardButton(
+                "🗑️ Удалить локацию", callback_data=f"delete_location_{location_id}"
             )
         )
     else:
@@ -140,6 +143,36 @@ def location_action_keyboard(location_id: str = None):
                                  callback_data="add_location"),
             InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"),
         )
+    return markup
+
+
+def edit_location_keyboard(location_id: str):
+    """Клавиатура для редактирования локации"""
+    markup = InlineKeyboardMarkup(row_width=1)
+    markup.add(
+        InlineKeyboardButton(
+            "📝 Изменить описание", callback_data=f"edit_description_{location_id}"
+        ),
+        InlineKeyboardButton(
+            "📍 Изменить позицию", callback_data=f"edit_position_{location_id}"
+        ),
+        InlineKeyboardButton(
+            "🏷️ Изменить теги", callback_data=f"edit_tags_{location_id}"
+        ),
+        InlineKeyboardButton(
+            "🔙 Назад к локации", callback_data=f"back_to_location_{location_id}"
+        )
+    )
+    return markup
+
+
+def edit_cancel_keyboard():
+    """Клавиатура для отмены редактирования"""
+    markup = InlineKeyboardMarkup(row_width=1)
+    markup.add(
+        InlineKeyboardButton("❌ Отменить редактирование",
+                             callback_data="cancel_edit")
+    )
     return markup
 
 

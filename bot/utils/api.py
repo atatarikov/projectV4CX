@@ -273,3 +273,36 @@ def add_location_with_tags(location_data):
 def update_location_tags(location_id, tags_data):
     """Обновить теги для локации"""
     return api_post(f"location/{location_id}/tags", tags_data)
+
+
+def api_put(endpoint: str, payload: dict):
+    """PUT запрос для обновления данных"""
+    url = f"{API_URL.rstrip('/')}/{endpoint.lstrip('/')}"
+    logger.info(f"Making PUT request to: {url}")
+    logger.info(f"Payload: {payload}")
+
+    if not API_URL:
+        error_msg = "API_URL is not configured"
+        logger.error(error_msg)
+        return None, APIError(error_msg)
+
+    try:
+        response = requests.put(url, json=payload, timeout=TIMEOUT)
+        logger.info(f"Response status: {response.status_code}")
+        logger.info(f"Response content: {response.text[:500]}")
+        return _process_response(response)
+    except Exception as e:
+        log_data = {"method": "PUT", "url": url,
+                    "payload": payload, "error": str(e)}
+        logger.error(f"API request failed: {log_data}")
+        return None, APIError(f"Connection error: {str(e)}")
+
+
+def get_location_by_id(location_id: str):
+    """Получить информацию о локации по ID"""
+    return api_get(f"location/{location_id}")
+
+
+def update_location(location_id: str, update_data: dict):
+    """Обновить локацию"""
+    return api_put(f"location/{location_id}/update", update_data)
