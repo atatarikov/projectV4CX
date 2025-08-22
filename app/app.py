@@ -242,6 +242,10 @@ def add_user():
         )
         db.session.add(new_user)
         db.session.commit()
+
+        # Add user to global group
+        add_user_to_global_group(new_user.id)
+
         return success_response(
             "Пользователь успешно добавлен.",
             {"training_stage": new_user.training_stage},
@@ -250,6 +254,34 @@ def add_user():
     except IntegrityError as e:
         db.session.rollback()
         return error_response("Ошибка при создании пользователя.", 500, str(e))
+
+
+def add_user_to_global_group(user_id):
+    """
+    Add a user to the global group
+    """
+    try:
+        global_group = Group.query.filter_by(group_link="global").first()
+        if global_group:
+            # Check if user is already in the group
+            existing_membership = UserGroup.query.filter_by(
+                group_id=global_group.id,
+                user_id=user_id
+            ).first()
+
+            if not existing_membership:
+                user_group = UserGroup(
+                    group_id=global_group.id,
+                    user_id=user_id
+                )
+                db.session.add(user_group)
+                db.session.commit()
+                print(f"User {user_id} added to global group")
+        else:
+            print("Global group not found")
+    except Exception as e:
+        print(f"Error adding user to global group: {e}")
+        db.session.rollback()
 
 
 @app.route("/api/user/update_training_stage", methods=["POST"])
@@ -536,17 +568,55 @@ def check_invite_code(invite_code):
 def all_map_data():
     # Get user filter from query parameter - support multiple user IDs
     user_ids = request.args.getlist('user_id')
+    # Get group filter from query parameter - support multiple group IDs
+    group_ids = request.args.getlist('group_id')
 
-    if user_ids:
-        # Convert string IDs to integers and filter locations by multiple users
+    if user_ids or group_ids:
         try:
-            user_id_list = [int(uid) for uid in user_ids]
-            # Join with User table and filter by telegram_id
-            locations = db.session.query(Location).join(User).filter(
-                User.telegram_id.in_(user_id_list)
-            ).all()
-        except (ValueError, TypeError):
-            # If there's an error parsing user IDs, return all locations
+            if user_ids and group_ids:
+                # Filter by both users and groups
+                user_id_list = [int(uid) for uid in user_ids]
+                group_id_list = [int(gid) for gid in group_ids]
+
+                # Get users from specified groups
+                group_users = db.session.query(UserGroup.user_id).filter(
+                    UserGroup.group_id.in_(group_id_list)
+                ).all()
+                group_user_ids = [ug.user_id for ug in group_users]
+
+                # Combine user IDs from both filters
+                all_user_ids = list(set(user_id_list + group_user_ids))
+
+                # Filter locations by combined user IDs
+                locations = db.session.query(Location).join(User).filter(
+                    User.telegram_id.in_(all_user_ids)
+                ).all()
+
+            elif user_ids:
+                # Filter only by users
+                user_id_list = [int(uid) for uid in user_ids]
+                locations = db.session.query(Location).join(User).filter(
+                    User.telegram_id.in_(user_id_list)
+                ).all()
+
+            elif group_ids:
+                # Filter only by groups
+                group_id_list = [int(gid) for gid in group_ids]
+
+                # Get users from specified groups
+                group_users = db.session.query(UserGroup.user_id).filter(
+                    UserGroup.group_id.in_(group_id_list)
+                ).all()
+                group_user_ids = [ug.user_id for ug in group_users]
+
+                # Filter locations by users in the groups
+                locations = db.session.query(Location).join(User).filter(
+                    User.id.in_(group_user_ids)
+                ).all()
+
+        except (ValueError, TypeError) as e:
+            # If there's an error parsing IDs, return all locations
+            print(f"Error parsing filter IDs: {e}")
             locations = Location.query.all()
     else:
         # Get all locations
@@ -594,9 +664,127 @@ def get_users():
         return error_response("Error retrieving users", 500, str(e))
 
 
+@app.route("/api/group/global/users", methods=["GET"])
+def get_global_group_users():
+    """
+    Get all users from the global group
+    """
+    try:
+        global_group = Group.query.filter_by(group_link="global").first()
+        if not global_group:
+            return error_response("Global group not found", 404)
+
+        # Get all users in the global group
+        user_groups = UserGroup.query.filter_by(group_id=global_group.id).all()
+        user_ids = [ug.user_id for ug in user_groups]
+
+        users = User.query.filter(User.id.in_(user_ids)).all()
+        user_list = []
+
+        for user in users:
+            user_list.append({
+                "id": user.telegram_id,
+                "first_name": user.first_name,
+                "username": user.username
+            })
+
+        return success_response("Global group users retrieved successfully", user_list)
+    except Exception as e:
+        return error_response("Error retrieving global group users", 500, str(e))
+
+
+@app.route("/api/groups", methods=["GET"])
+def get_groups():
+    """
+    Get all groups for the group filter
+    """
+    try:
+        groups = Group.query.all()
+        group_list = []
+
+        for group in groups:
+            # Count members in each group
+            member_count = UserGroup.query.filter_by(group_id=group.id).count()
+
+            group_list.append({
+                "id": group.id,
+                "title": group.title,
+                "group_link": group.group_link,  # Changed from group.link to group.group_link
+                "member_count": member_count
+            })
+
+        return success_response("Groups retrieved successfully", group_list)
+    except Exception as e:
+        return error_response("Error retrieving groups", 500, str(e))
+
+
 @app.before_first_request
 def create_tables():
     db.create_all()
+
+    # Ensure global group exists and all users are in it
+    ensure_global_group_exists()
+
+
+def ensure_global_group_exists():
+    """
+    Create global group if it doesn't exist and add all users to it
+    """
+    try:
+        print("Ensuring global group exists...")
+
+        # Check if global group exists
+        global_group = Group.query.filter_by(group_link="global").first()
+
+        if not global_group:
+            # Create global group with a default admin (first user or system user)
+            first_user = User.query.first()
+            if first_user:
+                global_group = Group(
+                    group_link="global",
+                    title="Global",
+                    admin_user_id=first_user.id
+                )
+                db.session.add(global_group)
+                db.session.commit()
+                print(
+                    f"Global group created successfully with admin user {first_user.telegram_id}")
+            else:
+                print("No users found to create global group")
+                return
+        else:
+            print(f"Global group already exists (ID: {global_group.id})")
+
+        # Add all users to global group if they're not already in it
+        all_users = User.query.all()
+        existing_members = UserGroup.query.filter_by(
+            group_id=global_group.id).all()
+        existing_user_ids = [member.user_id for member in existing_members]
+
+        users_to_add = [
+            user for user in all_users if user.id not in existing_user_ids]
+
+        if users_to_add:
+            for user in users_to_add:
+                user_group = UserGroup(
+                    group_id=global_group.id,
+                    user_id=user.id
+                )
+                db.session.add(user_group)
+
+            db.session.commit()
+            print(f"Added {len(users_to_add)} users to global group")
+        else:
+            print("All users are already in the global group")
+
+        # Final status
+        total_members = UserGroup.query.filter_by(
+            group_id=global_group.id).count()
+        print(f"Global group now has {total_members} members")
+
+    except Exception as e:
+        print(f"Error ensuring global group exists: {e}")
+        db.session.rollback()
 
 
 if __name__ == "__main__":

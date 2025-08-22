@@ -268,6 +268,97 @@
         .clear-filter:hover {
           background: #d32f2f;
         }
+
+        .group-filter {
+          position: absolute;
+          top: 10px;
+          right: 280px;
+          z-index: 1000;
+          background: white;
+          padding: 10px 15px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+          min-width: 250px;
+          max-height: 80vh;
+          overflow-y: auto;
+        }
+
+        .group-filter .instructions {
+          font-size: 11px;
+          color: #888;
+          margin-bottom: 8px;
+          font-style: italic;
+        }
+
+        .group-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 5px;
+          text-align: center;
+        }
+
+        .group-filter .checkbox-list {
+          max-height: 300px;
+          overflow-y: auto;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          padding: 8px;
+          background: #f9f9f9;
+        }
+
+        .group-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 4px 0;
+          padding: 4px;
+          border-radius: 4px;
+          transition: background-color 0.2s;
+        }
+
+        .group-filter .checkbox-item:hover {
+          background-color: #e3f2fd;
+        }
+
+        .group-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 8px;
+          cursor: pointer;
+        }
+
+        .group-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+        }
+
+        .group-filter .select-all-container {
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 8px;
+          margin-bottom: 8px;
+        }
+
+        .group-filter .select-all-container label {
+          font-weight: bold;
+          color: #333;
+        }
+
+        .group-filter .clear-filter {
+          margin-top: 8px;
+          padding: 5px 10px;
+          background: #ff9800;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+          width: 100%;
+        }
+
+        .group-filter .clear-filter:hover {
+          background: #f57c00;
+        }
     </style>
 </head>
 <body>
@@ -289,6 +380,23 @@
 
     <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
     <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
+</div>
+
+<div class="group-filter">
+    <label for="groupSelect">Фильтр по группам:</label>
+    <div class="instructions">Выберите группы для фильтрации локаций</div>
+
+    <div class="select-all-container">
+        <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
+        <label for="selectAllGroups">Выбрать все группы</label>
+    </div>
+
+    <div class="checkbox-list" id="groupCheckboxes">
+        <!-- Group checkboxes will be populated here -->
+    </div>
+
+    <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
+    <button class="clear-filter" onclick="clearGroupFilter()">Очистить фильтр</button>
 </div>
 <div id="map"></div>
 
@@ -324,6 +432,7 @@
       const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM', 'stadiamaps'];
       let currentMarkers = []; // Store current markers for easy removal
       let allUsers = []; // Store all users for the filter
+      let allGroups = []; // Store all groups for the filter
 
       // Инициализация карты
       map = L.map('map').setView([55.7558, 37.6173], 13);
@@ -498,6 +607,21 @@
         }
       }
 
+      // Load groups for the group filter
+      async function loadGroups() {
+        try {
+          const response = await fetch('/api/groups');
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            allGroups = data.data;
+            populateGroupFilter();
+          }
+        } catch (e) {
+          console.log('Error loading groups:', e);
+        }
+      }
+
       // Populate the user filter with checkboxes
       function populateUserFilter() {
         const container = document.getElementById('userCheckboxes');
@@ -524,6 +648,32 @@
         });
       }
 
+      // Populate the group filter with checkboxes
+      function populateGroupFilter() {
+        const container = document.getElementById('groupCheckboxes');
+        container.innerHTML = '';
+
+        // Add checkbox for each group
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = filterByGroup;
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_${group.id}`;
+          label.textContent = `${group.title} (${group.member_count} участников)`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
       // Toggle select all users
       function toggleSelectAll() {
         const selectAllCheckbox = document.getElementById('selectAll');
@@ -534,6 +684,18 @@
         });
 
         filterByUser();
+      }
+
+      // Toggle select all groups
+      function toggleSelectAllGroups() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllGroupsCheckbox.checked;
+        });
+
+        filterByGroup();
       }
 
       // Filter map by user
@@ -551,6 +713,27 @@
           loadMapData(); // Load all locations if no users are selected
         } else {
           loadMapData(selectedUserIds);
+        }
+      }
+
+      // Filter map by group
+      function filterByGroup() {
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        // Update selection counter
+        updateGroupSelectionCounter(selectedGroupIds.length);
+
+        // Update select all checkbox state
+        updateSelectAllGroupsState();
+
+        if (selectedGroupIds.length === 0) {
+          loadMapData(); // Load all locations if no groups are selected
+        } else {
+          // This part needs to be implemented to filter by group
+          // For now, it will load all locations, as the backend doesn't support group filtering yet.
+          // When backend supports it, this function will be updated.
+          loadMapData();
         }
       }
 
@@ -572,6 +755,24 @@
         }
       }
 
+      // Update select all groups state
+      function updateSelectAllGroupsState() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllGroupsCheckbox.indeterminate = false;
+          selectAllGroupsCheckbox.checked = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllGroupsCheckbox.indeterminate = false;
+          selectAllGroupsCheckbox.checked = true;
+        } else {
+          selectAllGroupsCheckbox.indeterminate = true;
+          selectAllGroupsCheckbox.checked = false;
+        }
+      }
+
       // Update the selection counter display
       function updateSelectionCounter(count) {
         const counter = document.getElementById('selectionCounter');
@@ -583,6 +784,20 @@
           counter.textContent = `Выбрано: ${count} пользователя`;
         } else {
           counter.textContent = `Выбрано: ${count} пользователей`;
+        }
+      }
+
+      // Update the group selection counter display
+      function updateGroupSelectionCounter(count) {
+        const counter = document.getElementById('groupSelectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 групп';
+        } else if (count === 1) {
+          counter.textContent = 'Выбрана: 1 группа';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} групп`;
+        } else {
+          counter.textContent = `Выбрано: ${count} групп`;
         }
       }
 
@@ -602,6 +817,22 @@
         loadMapData();
       }
 
+      // Clear group filter and show all locations
+      function clearGroupFilter() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+
+        // Clear all checkboxes
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllGroupsCheckbox.checked = false;
+        selectAllGroupsCheckbox.indeterminate = false;
+
+        updateGroupSelectionCounter(0);
+        loadMapData(); // This will now load all locations
+      }
+
       // Clear all markers from the map
       function clearMarkers() {
         currentMarkers.forEach(marker => {
@@ -615,6 +846,10 @@
       window.clearFilter = clearFilter;
       window.updateSelectionCounter = updateSelectionCounter;
       window.toggleSelectAll = toggleSelectAll;
+      window.filterByGroup = filterByGroup; // Add this line
+      window.clearGroupFilter = clearGroupFilter; // Add this line
+      window.updateGroupSelectionCounter = updateGroupSelectionCounter; // Add this line
+      window.toggleSelectAllGroups = toggleSelectAllGroups; // Add this line
 
       // Геолокация пользователя
       map.locate({ setView: true, maxZoom: 15 });
@@ -641,6 +876,7 @@
         }
 
         await loadUsers(); // Load users for the filter dropdown
+        await loadGroups(); // Load groups for the group filter
         await loadMapData();
 
         //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
