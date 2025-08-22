@@ -52,9 +52,13 @@ def register_handlers(bot: TeleBot):
             reply_markup=location_action_keyboard(),
         )
 
-    @bot.callback_query_handler(func=lambda call: call.data == "list_locations")
+        @bot.callback_query_handler(func=lambda call: call.data == "list_locations")
     def list_user_locations(call: CallbackQuery):
         bot.answer_callback_query(call.id)
+
+        logger.info(f"User {call.from_user.id} requesting locations")
+        logger.info(
+            f"User data: id={call.from_user.id}, username={call.from_user.username}, first_name={call.from_user.first_name}")
 
         result, e = api_get(f"user/{call.from_user.id}/locations")
 
@@ -83,13 +87,21 @@ def register_handlers(bot: TeleBot):
             call.message.chat.id, "Что ты хочешь сделать дальше?", reply_markup=add_another_location(call.from_user)
         )
 
-    @bot.callback_query_handler(
-        func=lambda call: call.data.startswith("delete_location_")
-    )
+        @bot.callback_query_handler(
+            func=lambda call: call.data.startswith("delete_location_")
+        )
     def delete_location(call: CallbackQuery):
         bot.answer_callback_query(call.id)
+
         location_id = call.data.split("_")[-1]
+        logger.info(
+            f"User {call.from_user.id} deleting location {location_id}")
+        logger.info(
+            f"User data: id={call.from_user.id}, username={call.from_user.username}, first_name={call.from_user.first_name}")
+
         payload = {"telegram_id": call.from_user.id}
+        logger.info(f"Delete location payload: {payload}")
+
         result, e = api_delete(f"location/{location_id}/delete", payload)
 
         if e:
@@ -113,6 +125,11 @@ def register_handlers(bot: TeleBot):
     @bot.callback_query_handler(func=lambda call: call.data == "add_location")
     def start_add_location(call: CallbackQuery):
         bot.answer_callback_query(call.id)
+
+        logger.info(f"User {call.from_user.id} starting to add location")
+        logger.info(
+            f"User data: id={call.from_user.id}, username={call.from_user.username}, first_name={call.from_user.first_name}")
+
         bot.send_message(
             call.message.chat.id,
             ("Введи описание для новой локации\n" "или отмени добавление /cancel"),
@@ -123,6 +140,11 @@ def register_handlers(bot: TeleBot):
 
     @bot.message_handler(state=AddLocationState.description)
     def receive_description(message: Message):
+        logger.info(
+            f"User {message.from_user.id} provided description: {message.text}")
+        logger.info(
+            f"User data: id={message.from_user.id}, username={message.from_user.username}, first_name={message.from_user.first_name}")
+
         # пример как кнопку геолокации передать
         # markup = ReplyKeyboardMarkup(one_time_keyboard=True, resize_keyboard=True)
         # location_button = KeyboardButton(
@@ -144,16 +166,23 @@ def register_handlers(bot: TeleBot):
                       AddLocationState.location, message.chat.id)
         with bot.retrieve_data(message.from_user.id, message.chat.id) as data:
             data["description"] = message.text
+            logger.info(f"Stored description in user data: {data}")
 
     @bot.message_handler(
         state=AddLocationState.location, content_types=ALL_CONTENT_TYPES
     )
     def handle_location_state(message: Message):
+        logger.info(
+            f"User {message.from_user.id} sent location data: content_type={message.content_type}")
+        logger.info(
+            f"User data: id={message.from_user.id}, username={message.from_user.username}, first_name={message.from_user.first_name}")
 
         if message.content_type == "location":
             latitude = message.location.latitude
             longitude = message.location.longitude
             venue_parts = []
+            logger.info(
+                f"Location coordinates: lat={latitude}, lng={longitude}")
         elif message.content_type == "venue":
             latitude = message.venue.location.latitude
             longitude = message.venue.location.longitude
@@ -162,6 +191,8 @@ def register_handlers(bot: TeleBot):
                 venue_parts.append(message.venue.title)
             if message.venue.address:
                 venue_parts.append(message.venue.address)
+            logger.info(
+                f"Venue coordinates: lat={latitude}, lng={longitude}, venue_parts={venue_parts}")
         else:
             warning_msg = (
                 "❌ Ты находишься в режиме добавления локации.\n"
@@ -196,9 +227,14 @@ def register_handlers(bot: TeleBot):
             data["description"] = description
 
             # Получаем доступные теги
+            logger.info(f"Getting tags for user {message.from_user.id}")
             tags_result, tags_error = get_all_tags()
+            logger.info(f"Tags result: {tags_result}, error: {tags_error}")
+
             if tags_error:
                 # Если не удалось получить теги, создаем локацию без них
+                logger.error(
+                    f"Failed to get tags for user {message.from_user.id}: {tags_error}")
                 bot.send_message(
                     message.chat.id,
                     "⚠️ Не удалось загрузить теги. Создаю локацию без тегов..."
@@ -267,6 +303,8 @@ def register_handlers(bot: TeleBot):
         """Создание локации с выбранными тегами"""
         payload = {
             "telegram_id": message.from_user.id,
+            "username": message.from_user.username,
+            "first_name": message.from_user.first_name,
             "description": data["description"],
             "latitude": data["latitude"],
             "longitude": data["longitude"],
@@ -288,6 +326,8 @@ def register_handlers(bot: TeleBot):
         """Создание локации без тегов"""
         payload = {
             "telegram_id": message.from_user.id,
+            "username": message.from_user.username,
+            "first_name": message.from_user.first_name,
             "description": data["description"],
             "latitude": data["latitude"],
             "longitude": data["longitude"],

@@ -77,8 +77,17 @@ def handle_api_error(
 
 def api_get(endpoint: str):
     url = f"{API_URL.rstrip('/')}/{endpoint.lstrip('/')}"
+    logger.info(f"Making GET request to: {url}")
+
+    if not API_URL:
+        error_msg = "API_URL is not configured"
+        logger.error(error_msg)
+        return None, APIError(error_msg)
+
     try:
         response = requests.get(url, timeout=TIMEOUT)
+        logger.info(f"Response status: {response.status_code}")
+        logger.info(f"Response content: {response.text[:500]}")
         return _process_response(response)
     except Exception as e:
         log_data = {"method": "GET", "url": url, "error": str(e)}
@@ -114,8 +123,17 @@ def api_post(endpoint: str, payload: dict):
 
 def api_delete(endpoint: str, payload: dict = None):
     url = f"{API_URL.rstrip('/')}/{endpoint.lstrip('/')}"
+    logger.info(f"Making DELETE request to: {url}")
+
+    if not API_URL:
+        error_msg = "API_URL is not configured"
+        logger.error(error_msg)
+        return None, APIError(error_msg)
+
     try:
         response = requests.delete(url, json=payload, timeout=TIMEOUT)
+        logger.info(f"Response status: {response.status_code}")
+        logger.info(f"Response content: {response.text[:500]}")
         return _process_response(response)
     except Exception as e:
         log_data = {
