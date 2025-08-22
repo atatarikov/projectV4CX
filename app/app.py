@@ -541,8 +541,10 @@ def all_map_data():
         # Convert string IDs to integers and filter locations by multiple users
         try:
             user_id_list = [int(uid) for uid in user_ids]
-            locations = Location.query.filter(
-                Location.user_id.in_(user_id_list)).all()
+            # Join with User table and filter by telegram_id
+            locations = db.session.query(Location).join(User).filter(
+                User.telegram_id.in_(user_id_list)
+            ).all()
         except (ValueError, TypeError):
             # If there's an error parsing user IDs, return all locations
             locations = Location.query.all()

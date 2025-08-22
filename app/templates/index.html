@@ -488,7 +488,7 @@
         try {
           const response = await fetch('/api/users');
           const data = await response.json();
-          
+
           if (data.status === 'success') {
             allUsers = data.data;
             populateUserFilter();
@@ -502,22 +502,22 @@
       function populateUserFilter() {
         const container = document.getElementById('userCheckboxes');
         container.innerHTML = '';
-        
+
         // Add checkbox for each user
         allUsers.forEach(user => {
           const checkboxItem = document.createElement('div');
           checkboxItem.className = 'checkbox-item';
-          
+
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
           checkbox.id = `user_${user.id}`;
           checkbox.value = user.id;
           checkbox.onchange = filterByUser;
-          
+
           const label = document.createElement('label');
           label.htmlFor = `user_${user.id}`;
           label.textContent = user.username || user.first_name || `User ${user.id}`;
-          
+
           checkboxItem.appendChild(checkbox);
           checkboxItem.appendChild(label);
           container.appendChild(checkboxItem);
@@ -528,11 +528,11 @@
       function toggleSelectAll() {
         const selectAllCheckbox = document.getElementById('selectAll');
         const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
-        
+
         userCheckboxes.forEach(checkbox => {
           checkbox.checked = selectAllCheckbox.checked;
         });
-        
+
         filterByUser();
       }
 
@@ -540,13 +540,13 @@
       function filterByUser() {
         const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
         const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
-        
+
         // Update selection counter
         updateSelectionCounter(selectedUserIds.length);
-        
+
         // Update select all checkbox state
         updateSelectAllState();
-        
+
         if (selectedUserIds.length === 0) {
           loadMapData(); // Load all locations if no users are selected
         } else {
@@ -559,7 +559,7 @@
         const selectAllCheckbox = document.getElementById('selectAll');
         const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
         const checkedCount = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked').length;
-        
+
         if (checkedCount === 0) {
           selectAllCheckbox.indeterminate = false;
           selectAllCheckbox.checked = false;
@@ -590,14 +590,14 @@
       function clearFilter() {
         const selectAllCheckbox = document.getElementById('selectAll');
         const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
-        
+
         // Clear all checkboxes
         userCheckboxes.forEach(checkbox => {
           checkbox.checked = false;
         });
         selectAllCheckbox.checked = false;
         selectAllCheckbox.indeterminate = false;
-        
+
         updateSelectionCounter(0);
         loadMapData();
       }
@@ -614,6 +614,7 @@
       window.filterByUser = filterByUser;
       window.clearFilter = clearFilter;
       window.updateSelectionCounter = updateSelectionCounter;
+      window.toggleSelectAll = toggleSelectAll;
 
       // Геолокация пользователя
       map.locate({ setView: true, maxZoom: 15 });
