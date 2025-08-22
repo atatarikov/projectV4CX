@@ -534,7 +534,7 @@ def add_location():
         )
         db.session.add(new_location)
         db.session.flush()  # Получаем ID локации
-        
+
         # Добавляем теги к локации
         if tag_ids:
             for tag_id in tag_ids:
@@ -546,9 +546,9 @@ def add_location():
                         tag_id=tag_id
                     )
                     db.session.add(location_tag)
-        
+
         db.session.commit()
-        
+
         # Получаем обновленную локацию с тегами
         location_with_tags = Location.query.get(new_location.id)
         return success_response(

@@ -27,13 +27,15 @@ def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):
 
     map_url_with_user = MAP_URL
     # map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
-    markup.add(InlineKeyboardButton("Открыть карту 🌍", web_app=WebAppInfo(url=map_url_with_user)))
+    markup.add(InlineKeyboardButton("Открыть карту 🌍",
+               web_app=WebAppInfo(url=map_url_with_user)))
 
     markup.add(InlineKeyboardButton("Мои локации📍", callback_data="locations"))
 
     # markup.add(InlineKeyboardButton("Мои группы 🤝", callback_data="my_groups"))
 
-    markup.add(InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"))
+    markup.add(InlineKeyboardButton(
+        "Главное меню 🏠", callback_data="main_menu"))
 
     return markup
 
@@ -57,7 +59,8 @@ def training_keyboard(user_tg: User, training_stage: int):
         #     map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
 
         markup.add(
-            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓", web_app=WebAppInfo(url=map_url_with_user))
+            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓",
+                                 web_app=WebAppInfo(url=map_url_with_user))
         )
 
         markup.add(
@@ -87,7 +90,8 @@ def training_keyboard(user_tg: User, training_stage: int):
 
     # Стадия 2 и выше: Удалить локацию
     if training_stage == 4:
-        markup.add(InlineKeyboardButton("Мои локации", callback_data="locations"))
+        markup.add(InlineKeyboardButton(
+            "Мои локации", callback_data="locations"))
 
     return markup
 
@@ -96,12 +100,15 @@ def add_another_location(user_tg):
 
     markup = InlineKeyboardMarkup(row_width=1)
     markup.add(
-        InlineKeyboardButton("Добавить локацию 📍", callback_data="add_location")
+        InlineKeyboardButton("Добавить локацию 📍",
+                             callback_data="add_location")
     )
 
-    markup.add(InlineKeyboardButton("Открыть карту 🌍", web_app=WebAppInfo(url=MAP_URL)))
+    markup.add(InlineKeyboardButton(
+        "Открыть карту 🌍", web_app=WebAppInfo(url=MAP_URL)))
 
-    markup.add(InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"))
+    markup.add(InlineKeyboardButton(
+        "Главное меню 🏠", callback_data="main_menu"))
 
     return markup
 
@@ -109,7 +116,8 @@ def add_another_location(user_tg):
 def admin_menu_keyboard():
     markup = InlineKeyboardMarkup(row_width=1)
     markup.add(
-        InlineKeyboardButton("Администратор групп", callback_data="admin_groups"),
+        InlineKeyboardButton("Администратор групп",
+                             callback_data="admin_groups"),
     )
 
     return markup
@@ -128,7 +136,8 @@ def location_action_keyboard(location_id: str = None):
             InlineKeyboardButton(
                 "Список моих локаций 📝", callback_data="list_locations"
             ),
-            InlineKeyboardButton("Добавить локацию📍", callback_data="add_location"),
+            InlineKeyboardButton("Добавить локацию📍",
+                                 callback_data="add_location"),
             InlineKeyboardButton("Главное меню 🏠", callback_data="main_menu"),
         )
     return markup
@@ -137,8 +146,10 @@ def location_action_keyboard(location_id: str = None):
 def admin_groups_keyboard():
     markup = InlineKeyboardMarkup()
     markup.add(
-        InlineKeyboardButton("Список моих групп", callback_data="list_managed_groups"),
-        InlineKeyboardButton("Добавить новую группу", callback_data="add_manage_group"),
+        InlineKeyboardButton("Список моих групп",
+                             callback_data="list_managed_groups"),
+        InlineKeyboardButton("Добавить новую группу",
+                             callback_data="add_manage_group"),
     )
     return markup
 
@@ -157,7 +168,8 @@ def user_groups_keyboard(group_id: str):
 def delete_group_button(group_id: str):
     markup = InlineKeyboardMarkup()
     markup.add(
-        InlineKeyboardButton("Удалить группу", callback_data=f"delete_group_{group_id}")
+        InlineKeyboardButton(
+            "Удалить группу", callback_data=f"delete_group_{group_id}")
     )
     return markup
 
@@ -168,42 +180,43 @@ def tag_selection_keyboard(selected_tags=None, all_tags=None):
         selected_tags = []
     if all_tags is None:
         all_tags = []
-    
+
     markup = InlineKeyboardMarkup(row_width=2)
-    
+
     # Добавляем кнопки для каждого тега
     for tag in all_tags:
         tag_id = tag['id']
         tag_name = tag['name']
         tag_color = tag.get('color', '#666666')
-        
+
         # Определяем, выбран ли тег
         is_selected = tag_id in selected_tags
         button_text = f"{'✅' if is_selected else '⬜'} {tag_name}"
-        
+
         # Создаем callback_data для переключения тега
         callback_data = f"toggle_tag_{tag_id}"
-        
-        markup.add(InlineKeyboardButton(button_text, callback_data=callback_data))
-    
+
+        markup.add(InlineKeyboardButton(
+            button_text, callback_data=callback_data))
+
     # Кнопки управления
     markup.add(
         InlineKeyboardButton("✅ Готово", callback_data="tags_done"),
         InlineKeyboardButton("❌ Пропустить", callback_data="tags_skip")
     )
-    
+
     return markup
 
 
 def tag_management_keyboard():
     """Клавиатура для управления тегами"""
     markup = InlineKeyboardMarkup(row_width=2)
-    
+
     markup.add(
         InlineKeyboardButton("➕ Добавить тег", callback_data="add_tag"),
         InlineKeyboardButton("🏷️ Мои теги", callback_data="list_tags")
     )
-    
+
     markup.add(InlineKeyboardButton("🔙 Назад", callback_data="back_to_main"))
-    
+
     return markup

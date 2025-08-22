@@ -59,7 +59,8 @@ def handle_api_error(
     full_msg = add_comm_main_menu(full_msg)
     if message_id:
         try:
-            bot.edit_message_text(chat_id=chat_id, message_id=message_id, text=full_msg)
+            bot.edit_message_text(
+                chat_id=chat_id, message_id=message_id, text=full_msg)
         except Exception as e:
             logger.error(f"Не удалось исправить сообщение: {e}")
             bot.send_message(chat_id, full_msg)

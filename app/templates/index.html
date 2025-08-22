@@ -35,27 +35,27 @@
             background-color: white; /* Map background color */
             margin-top: 10px; /* Add space above map */
         }
-        
+
         /* Ensure map doesn't overlap with filters */
         .user-filter:not(.collapsed) ~ #map,
         .group-filter:not(.collapsed) ~ #map,
         .tag-filter:not(.collapsed) ~ #map {
             margin-top: 20px;
         }
-        
+
         /* When filters are collapsed, reduce map margin */
         .user-filter.collapsed ~ #map,
         .group-filter.collapsed ~ #map,
         .tag-filter.collapsed ~ #map {
             margin-top: 10px;
         }
-        
+
         /* Ensure proper spacing between filters */
         .user-filter:not(.collapsed) + .group-filter,
         .group-filter:not(.collapsed) + .tag-filter {
             margin-top: 20px;
         }
-        
+
         /* When filters are collapsed, reduce spacing */
         .user-filter.collapsed + .group-filter,
         .group-filter.collapsed + .tag-filter {
@@ -197,6 +197,7 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
+        /* Theme toggle positioning - separate from filters */
         .theme-toggle {
           position: absolute;
           top: 10px;
@@ -214,14 +215,375 @@
           transition: all 0.2s ease;
           min-height: 36px;
         }
-        
+
         .theme-toggle:hover {
           background: #f8f9fa;
           border-color: #1e90ff;
           transform: translateY(-1px);
           box-shadow: 0 4px 16px rgba(0,0,0,0.15);
         }
-        
+
+        /* Unified filter interface */
+        .unified-filter {
+          position: absolute;
+          top: 10px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 1001;
+          background: white;
+          padding: 16px 20px;
+          border-radius: 12px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+          border: 1px solid #e0e0e0;
+          min-width: 320px;
+          max-width: calc(90vw - 200px); /* Leave space for theme toggle */
+          backdrop-filter: blur(10px);
+          transition: all 0.3s ease;
+          overflow: hidden;
+        }
+
+        .unified-filter.collapsed {
+          max-height: 60px;
+          padding: 12px 20px;
+        }
+
+        .unified-filter.collapsed .filter-content {
+          opacity: 0;
+          max-height: 0;
+          margin: 0;
+          padding: 0;
+        }
+
+        .unified-filter .filter-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 16px;
+          padding-bottom: 12px;
+          border-bottom: 2px solid #f0f0f0;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .unified-filter.collapsed .filter-header {
+          margin-bottom: 0;
+          padding-bottom: 0;
+          border-bottom: none;
+        }
+
+        .unified-filter .filter-title {
+          font-size: 16px;
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .unified-filter .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+          padding: 4px;
+          border-radius: 4px;
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .unified-filter .collapse-toggle:hover {
+          color: #333;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .unified-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .unified-filter .filter-type-buttons {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .unified-filter .filter-type-btn {
+          padding: 6px 12px;
+          border: 1px solid #e0e0e0;
+          background: #f8f9fa;
+          color: #666;
+          border-radius: 6px;
+          font-size: 12px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          white-space: nowrap;
+        }
+
+        .unified-filter .filter-type-btn:hover {
+          background: #e9ecef;
+          border-color: #adb5bd;
+        }
+
+        .unified-filter .filter-type-btn.active {
+          background: #1c86ee;
+          color: white;
+          border-color: #1c86ee;
+        }
+
+        .unified-filter .filter-type-btn.active:hover {
+          background: #1676d6;
+        }
+
+
+
+        .unified-filter .filter-content {
+          max-height: 400px;
+          overflow-y: auto;
+          padding: 8px 0;
+          transition: all 0.3s ease;
+        }
+
+        .unified-filter .filter-instructions {
+          font-size: 13px;
+          color: #666;
+          margin-bottom: 12px;
+          font-style: italic;
+          text-align: center;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+        }
+
+        .unified-filter .checkbox-list {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 12px;
+          background: #fafafa;
+          margin: 8px 0;
+        }
+
+        .unified-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 8px 0;
+          padding: 8px 10px;
+          border-radius: 8px;
+          transition: background-color 0.2s;
+        }
+
+        .unified-filter .checkbox-item:hover {
+          background-color: #f0f8ff;
+        }
+
+        .unified-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 12px;
+          cursor: pointer;
+          width: 18px;
+          height: 18px;
+        }
+
+        .unified-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 14px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          line-height: 1.4;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .unified-filter .tag-color {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 0 3px rgba(0,0,0,0.3);
+          flex-shrink: 0;
+        }
+
+        .unified-filter .select-all-container {
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 12px;
+          margin-bottom: 12px;
+          padding: 10px 0;
+        }
+
+        .unified-filter .select-all-container label {
+          font-weight: 600;
+          color: #333;
+          font-size: 15px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        .unified-filter .select-all-container input[type="checkbox"] {
+          margin-right: 12px;
+          width: 18px;
+          height: 18px;
+        }
+
+        .unified-filter .selection-counter {
+          font-size: 13px;
+          color: #666;
+          margin: 12px 0;
+          text-align: center;
+          padding: 8px;
+          background: rgba(0,0,0,0.03);
+          border-radius: 8px;
+          font-weight: 500;
+        }
+
+        .unified-filter .filter-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 16px;
+          padding-top: 12px;
+          border-top: 1px solid #f0f0f0;
+        }
+
+        .unified-filter .clear-filter {
+          flex: 1;
+          padding: 10px 16px;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+          min-height: 40px;
+        }
+
+        .unified-filter .clear-filter.users {
+          background: #d32f2f;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.users:hover {
+          background: #b71c1c;
+        }
+
+        .unified-filter .clear-filter.groups {
+          background: #ff9800;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.groups:hover {
+          background: #f57c00;
+        }
+
+        .unified-filter .clear-filter.tags {
+          background: #9c27b0;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.tags:hover {
+          background: #7b1fa2;
+        }
+
+        .unified-filter .apply-filter {
+          flex: 1;
+          padding: 10px 16px;
+          background: #1e90ff;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+          min-height: 40px;
+        }
+
+        .unified-filter .apply-filter:hover {
+          background: #1c86ee;
+        }
+
+        /* Mobile styles for unified filter */
+        @media (max-width: 768px) {
+          .unified-filter {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            transform: none;
+            min-width: auto;
+            max-width: none;
+            width: auto;
+            padding: 12px 16px;
+          }
+
+          .unified-filter .filter-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+          }
+
+          .unified-filter .filter-type-buttons {
+            justify-content: center;
+            flex-wrap: wrap;
+          }
+
+          .unified-filter .filter-type-btn {
+            font-size: 11px;
+            padding: 5px 10px;
+          }
+
+          .unified-filter .filter-content {
+            max-height: 50vh;
+          }
+
+          .unified-filter .filter-actions {
+            flex-direction: column;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .unified-filter {
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            padding: 10px 12px;
+          }
+
+          .unified-filter .filter-title {
+            font-size: 15px;
+          }
+
+          .unified-filter .filter-type-buttons {
+            gap: 6px;
+          }
+
+          .unified-filter .filter-type-btn {
+            font-size: 10px;
+            padding: 4px 8px;
+          }
+
+          .unified-filter .checkbox-item {
+            padding: 6px 8px;
+            margin: 6px 0;
+          }
+
+          .unified-filter .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+          }
+
+          .unified-filter .checkbox-item label {
+            font-size: 13px;
+          }
+        }
+
         .notification {
           position: absolute;
           top: 50px;
@@ -254,25 +616,25 @@
           overflow-y: auto;
           transition: all 0.3s ease;
         }
-        
+
         .user-filter.collapsed {
           max-height: 48px;
           overflow: hidden;
           padding: 10px 16px;
           min-width: 220px;
         }
-        
+
         .user-filter.collapsed .filter-content {
           opacity: 0;
           height: 0;
           margin: 0;
           padding: 0;
         }
-        
+
         .user-filter.collapsed .filter-header {
           margin-bottom: 0;
         }
-        
+
         .user-filter .filter-header {
           display: flex;
           justify-content: space-between;
@@ -281,14 +643,14 @@
           margin-bottom: 12px;
           padding: 4px 0;
         }
-        
+
         .user-filter .filter-header .filter-title {
           font-weight: 600;
           color: #333;
           margin: 0;
           font-size: 15px;
         }
-        
+
         .user-filter .filter-header .collapse-toggle {
           background: none;
           border: none;
@@ -299,24 +661,24 @@
           padding: 4px;
           border-radius: 4px;
         }
-        
+
         .user-filter .filter-header .collapse-toggle:hover {
           color: #333;
           background: rgba(0,0,0,0.05);
         }
-        
+
         .user-filter.collapsed .collapse-toggle {
           transform: rotate(180deg);
         }
-        
+
         .user-filter .filter-content {
           transition: opacity 0.3s ease;
         }
-        
+
         .user-filter.collapsed .filter-content {
           opacity: 0;
         }
-        
+
         .user-filter .instructions {
           font-size: 12px;
           color: #666;
@@ -324,7 +686,7 @@
           font-style: italic;
           line-height: 1.3;
         }
-        
+
         .user-filter .selection-counter {
           font-size: 12px;
           color: #666;
@@ -334,7 +696,7 @@
           background: rgba(0,0,0,0.03);
           border-radius: 6px;
         }
-        
+
         .user-filter .checkbox-list {
           max-height: 280px;
           overflow-y: auto;
@@ -344,7 +706,7 @@
           background: #fafafa;
           margin: 8px 0;
         }
-        
+
         .user-filter .checkbox-item {
           display: flex;
           align-items: center;
@@ -353,18 +715,18 @@
           border-radius: 6px;
           transition: background-color 0.2s;
         }
-        
+
         .user-filter .checkbox-item:hover {
           background-color: #f0f8ff;
         }
-        
+
         .user-filter .checkbox-item input[type="checkbox"] {
           margin-right: 10px;
           cursor: pointer;
           width: 16px;
           height: 16px;
         }
-        
+
         .user-filter .checkbox-item label {
           cursor: pointer;
           font-size: 13px;
@@ -373,14 +735,14 @@
           user-select: none;
           line-height: 1.3;
         }
-        
+
         .user-filter .select-all-container {
           border-bottom: 1px solid #e0e0e0;
           padding-bottom: 10px;
           margin-bottom: 10px;
           padding: 8px 0;
         }
-        
+
         .user-filter .select-all-container label {
           font-weight: 600;
           color: #333;
@@ -389,13 +751,13 @@
           display: flex;
           align-items: center;
         }
-        
+
         .user-filter .select-all-container input[type="checkbox"] {
           margin-right: 10px;
           width: 16px;
           height: 16px;
         }
-        
+
         .user-filter .clear-filter {
           margin-top: 10px;
           padding: 8px 12px;
@@ -409,11 +771,11 @@
           font-weight: 500;
           transition: background-color 0.2s;
         }
-        
+
         .user-filter .clear-filter:hover {
           background: #b71c1c;
         }
-        
+
         .group-filter {
           position: absolute;
           top: 70px;
@@ -429,25 +791,25 @@
           overflow-y: auto;
           transition: all 0.3s ease;
         }
-        
+
         .group-filter.collapsed {
           max-height: 48px;
           overflow: hidden;
           padding: 10px 16px;
           min-width: 220px;
         }
-        
+
         .group-filter.collapsed .filter-content {
           opacity: 0;
           height: 0;
           margin: 0;
           padding: 0;
         }
-        
+
         .group-filter.collapsed .filter-header {
           margin-bottom: 0;
         }
-        
+
         .group-filter .filter-header {
           display: flex;
           justify-content: space-between;
@@ -456,14 +818,14 @@
           margin-bottom: 12px;
           padding: 4px 0;
         }
-        
+
         .group-filter .filter-header .filter-title {
           font-weight: 600;
           color: #333;
           margin: 0;
           font-size: 15px;
         }
-        
+
         .group-filter .filter-header .collapse-toggle {
           background: none;
           border: none;
@@ -474,24 +836,24 @@
           padding: 4px;
           border-radius: 4px;
         }
-        
+
         .group-filter .filter-header .collapse-toggle:hover {
           color: #333;
           background: rgba(0,0,0,0.05);
         }
-        
+
         .group-filter.collapsed .collapse-toggle {
           transform: rotate(180deg);
         }
-        
+
         .group-filter .filter-content {
           transition: opacity 0.3s ease;
         }
-        
+
         .group-filter.collapsed .filter-content {
           opacity: 0;
         }
-        
+
         .group-filter .instructions {
           font-size: 12px;
           color: #666;
@@ -499,7 +861,7 @@
           font-style: italic;
           line-height: 1.3;
         }
-        
+
         .group-filter .selection-counter {
           font-size: 12px;
           color: #666;
@@ -509,7 +871,7 @@
           background: rgba(0,0,0,0.03);
           border-radius: 6px;
         }
-        
+
         .group-filter .checkbox-list {
           max-height: 280px;
           overflow-y: auto;
@@ -519,7 +881,7 @@
           background: #fafafa;
           margin: 8px 0;
         }
-        
+
         .group-filter .checkbox-item {
           display: flex;
           align-items: center;
@@ -528,18 +890,18 @@
           border-radius: 6px;
           transition: background-color 0.2s;
         }
-        
+
         .group-filter .checkbox-item:hover {
           background-color: #f0f8ff;
         }
-        
+
         .group-filter .checkbox-item input[type="checkbox"] {
           margin-right: 10px;
           cursor: pointer;
           width: 16px;
           height: 16px;
         }
-        
+
         .group-filter .checkbox-item label {
           cursor: pointer;
           font-size: 13px;
@@ -548,14 +910,14 @@
           user-select: none;
           line-height: 1.3;
         }
-        
+
         .group-filter .select-all-container {
           border-bottom: 1px solid #e0e0e0;
           padding-bottom: 10px;
           margin-bottom: 10px;
           padding: 8px 0;
         }
-        
+
         .group-filter .select-all-container label {
           font-weight: 600;
           color: #333;
@@ -564,13 +926,13 @@
           display: flex;
           align-items: center;
         }
-        
+
         .group-filter .select-all-container input[type="checkbox"] {
           margin-right: 10px;
           width: 16px;
           height: 16px;
         }
-        
+
         .group-filter .clear-filter {
           margin-top: 10px;
           padding: 8px 12px;
@@ -584,11 +946,11 @@
           font-weight: 500;
           transition: background-color 0.2s;
         }
-        
+
         .group-filter .clear-filter:hover {
           background: #f57c00;
         }
-        
+
         .tag-filter {
           position: absolute;
           top: 10px;
@@ -605,25 +967,25 @@
           transition: all 0.3s ease;
           margin-top: 130px;
         }
-        
+
         .tag-filter.collapsed {
           max-height: 48px;
           overflow: hidden;
           padding: 10px 16px;
           min-width: 220px;
         }
-        
+
         .tag-filter.collapsed .filter-content {
           opacity: 0;
           height: 0;
           margin: 0;
           padding: 0;
         }
-        
+
         .tag-filter.collapsed .filter-header {
           margin-bottom: 0;
         }
-        
+
         .tag-filter .filter-header {
           display: flex;
           justify-content: space-between;
@@ -632,14 +994,14 @@
           margin-bottom: 12px;
           padding: 4px 0;
         }
-        
+
         .tag-filter .filter-header .filter-title {
           font-weight: 600;
           color: #333;
           margin: 0;
           font-size: 15px;
         }
-        
+
         .tag-filter .filter-header .collapse-toggle {
           background: none;
           border: none;
@@ -650,24 +1012,24 @@
           padding: 4px;
           border-radius: 4px;
         }
-        
+
         .tag-filter .filter-header .collapse-toggle:hover {
           color: #333;
           background: rgba(0,0,0,0.05);
         }
-        
+
         .tag-filter.collapsed .collapse-toggle {
           transform: rotate(180deg);
         }
-        
+
         .tag-filter .filter-content {
           transition: opacity 0.3s ease;
         }
-        
+
         .tag-filter.collapsed .filter-content {
           opacity: 0;
         }
-        
+
         .tag-filter .instructions {
           font-size: 12px;
           color: #666;
@@ -675,7 +1037,7 @@
           font-style: italic;
           line-height: 1.3;
         }
-        
+
         .tag-filter .selection-counter {
           font-size: 12px;
           color: #666;
@@ -685,7 +1047,7 @@
           background: rgba(0,0,0,0.03);
           border-radius: 6px;
         }
-        
+
         .tag-filter .checkbox-list {
           max-height: 280px;
           overflow-y: auto;
@@ -695,7 +1057,7 @@
           background: #fafafa;
           margin: 8px 0;
         }
-        
+
         .tag-filter .checkbox-item {
           display: flex;
           align-items: center;
@@ -704,18 +1066,18 @@
           border-radius: 6px;
           transition: background-color 0.2s;
         }
-        
+
         .tag-filter .checkbox-item:hover {
           background-color: #f0f8ff;
         }
-        
+
         .tag-filter .checkbox-item input[type="checkbox"] {
           margin-right: 10px;
           cursor: pointer;
           width: 16px;
           height: 16px;
         }
-        
+
         .tag-filter .checkbox-item label {
           cursor: pointer;
           font-size: 13px;
@@ -727,7 +1089,7 @@
           align-items: center;
           gap: 8px;
         }
-        
+
         .tag-filter .tag-color {
           width: 16px;
           height: 16px;
@@ -736,14 +1098,14 @@
           box-shadow: 0 0 2px rgba(0,0,0,0.3);
           flex-shrink: 0;
         }
-        
+
         .tag-filter .select-all-container {
           border-bottom: 1px solid #e0e0e0;
           padding-bottom: 10px;
           margin-bottom: 10px;
           padding: 8px 0;
         }
-        
+
         .tag-filter .select-all-container label {
           font-weight: 600;
           color: #333;
@@ -752,13 +1114,13 @@
           display: flex;
           align-items: center;
         }
-        
+
         .tag-filter .select-all-container input[type="checkbox"] {
           margin-right: 10px;
           width: 16px;
           height: 16px;
         }
-        
+
         .tag-filter .clear-filter {
           margin-top: 10px;
           padding: 8px 12px;
@@ -772,7 +1134,7 @@
           font-weight: 500;
           transition: background-color 0.2s;
         }
-        
+
         .tag-filter .clear-filter:hover {
           background: #7b1fa2;
         }
@@ -793,7 +1155,7 @@
           min-width: 280px;
           border: 1px solid #e0e0e0;
         }
-        
+
         .filter-switcher button {
           padding: 8px 14px;
           border: 1px solid #e0e0e0;
@@ -806,23 +1168,23 @@
           flex: 1;
           min-height: 36px;
         }
-        
+
         .filter-switcher button.active {
           background: #1e90ff;
           color: white;
           border-color: #1e90ff;
           box-shadow: 0 2px 8px rgba(30, 144, 255, 0.3);
         }
-        
+
         .filter-switcher button:hover {
           background: #f8f9fa;
           border-color: #1e90ff;
         }
-        
+
         .filter-switcher button.active:hover {
           background: #1c86ee;
         }
-        
+
         /* Mobile styles for filter switcher */
         @media (max-width: 768px) {
           .filter-switcher {
@@ -839,7 +1201,7 @@
             border: 2px solid #1e90ff;
             box-shadow: 0 4px 20px rgba(0,0,0,0.2);
           }
-          
+
           .filter-switcher button {
             padding: 10px 12px;
             font-size: 12px;
@@ -847,27 +1209,27 @@
             font-weight: 600;
           }
         }
-        
+
         @media (max-width: 480px) {
           .filter-switcher {
             min-width: 280px;
             padding: 10px 12px;
             gap: 4px;
           }
-          
+
           .filter-switcher button {
             padding: 8px 6px;
             font-size: 11px;
             min-height: 36px;
           }
         }
-        
+
         @media (max-width: 360px) {
           .filter-switcher {
             min-width: 260px;
             padding: 8px 10px;
           }
-          
+
           .filter-switcher button {
             padding: 6px 4px;
             font-size: 10px;
@@ -900,15 +1262,15 @@
             max-height: none;
             margin-top: 10px;
           }
-          
+
           .group-filter {
             margin-top: 10px;
           }
-          
+
           .tag-filter {
             margin-top: 10px;
           }
-          
+
           .filter-switcher {
             position: relative;
             top: auto;
@@ -917,14 +1279,14 @@
             width: calc(100% - 20px);
             justify-content: center;
           }
-          
+
           .filter-switcher button {
             flex: 1;
             padding: 12px 8px;
             font-size: 14px;
             min-height: 44px; /* Better touch target */
           }
-          
+
           .theme-toggle {
             position: relative;
             top: auto;
@@ -936,7 +1298,7 @@
             font-size: 16px;
             min-height: 44px;
           }
-          
+
           .notification {
             position: relative;
             top: auto;
@@ -947,14 +1309,14 @@
             font-size: 14px;
             padding: 15px;
           }
-          
+
           #map {
             height: 60vh;
             margin-top: 10px;
             border-radius: 8px;
             clear: both; /* Ensure map is below filters */
           }
-          
+
           /* Mobile: collapsed filters take minimal space */
           .user-filter.collapsed,
           .group-filter.collapsed,
@@ -963,58 +1325,58 @@
             padding: 6px 10px;
             margin-top: 5px;
           }
-          
+
           .mobile-view .filter-header {
             padding: 8px 0;
             min-height: 32px;
           }
-          
+
           .mobile-view .filter-header .filter-title {
             font-size: 14px;
           }
-          
+
           .mobile-view .collapse-toggle {
             min-width: 32px;
             min-height: 32px;
             font-size: 16px;
           }
-          
+
           .mobile-view .checkbox-item {
             padding: 6px 2px;
             min-height: 36px;
           }
-          
+
           .mobile-view .checkbox-item input[type="checkbox"] {
             min-width: 18px;
             min-height: 18px;
           }
-          
+
           .mobile-view .checkbox-item label {
             font-size: 13px;
             padding: 6px 0;
           }
-          
+
           .mobile-view .clear-filter {
             padding: 10px;
             font-size: 13px;
             min-height: 36px;
           }
-          
+
           .mobile-view .select-all-container {
             padding: 10px 0;
           }
-          
+
           .mobile-view .select-all-container label {
             font-size: 13px;
             padding: 6px 0;
           }
-          
+
           .mobile-view .select-all-container input[type="checkbox"] {
             min-width: 18px;
             min-height: 18px;
           }
         }
-        
+
         /* Small mobile devices */
         @media (max-width: 480px) {
           .user-filter, .group-filter, .tag-filter {
@@ -1022,19 +1384,19 @@
             width: calc(100% - 10px);
             padding: 8px 10px;
           }
-          
+
           .filter-switcher {
             margin: 5px;
             width: calc(100% - 10px);
             padding: 6px 8px;
           }
-          
+
           .filter-switcher button {
             padding: 10px 6px;
             font-size: 13px;
             min-height: 40px;
           }
-          
+
           .theme-toggle {
             margin: 5px;
             width: calc(100% - 10px);
@@ -1042,54 +1404,54 @@
             font-size: 14px;
             min-height: 40px;
           }
-          
+
           .notification {
             margin: 5px;
             width: calc(100% - 10px);
             padding: 12px;
             font-size: 13px;
           }
-          
+
           #map {
             height: 55vh;
             margin: 5px;
             border-radius: 6px;
           }
-          
+
           .checkbox-list {
             max-height: 200px;
           }
-          
+
           .filter-header .filter-title {
             font-size: 15px;
           }
-          
+
           .instructions {
             font-size: 12px;
             line-height: 1.3;
           }
-          
+
           .selection-counter {
             font-size: 13px;
             padding: 8px 0;
           }
-          
+
           .checkbox-item {
             padding: 6px 2px;
             min-height: 40px;
           }
-          
+
           .checkbox-item label {
             font-size: 13px;
           }
-          
+
           .clear-filter {
             padding: 10px;
             font-size: 13px;
             min-height: 40px;
           }
         }
-        
+
         /* Extra small mobile devices */
         @media (max-width: 360px) {
           .user-filter, .group-filter, .tag-filter {
@@ -1097,19 +1459,19 @@
             width: calc(100% - 6px);
             padding: 6px 8px;
           }
-          
+
           .filter-switcher {
             margin: 3px;
             width: calc(100% - 6px);
             padding: 4px 6px;
           }
-          
+
           .filter-switcher button {
             padding: 8px 4px;
             font-size: 12px;
             min-height: 36px;
           }
-          
+
           .theme-toggle {
             margin: 3px;
             width: calc(100% - 6px);
@@ -1117,109 +1479,109 @@
             font-size: 13px;
             min-height: 36px;
           }
-          
+
           .notification {
             margin: 3px;
             width: calc(100% - 6px);
             padding: 10px;
             font-size: 12px;
           }
-          
+
           #map {
             height: 50vh;
             margin: 3px;
             border-radius: 4px;
           }
-          
+
           .filter-header .filter-title {
             font-size: 14px;
           }
-          
+
           .instructions {
             font-size: 11px;
           }
-          
+
           .selection-counter {
             font-size: 12px;
           }
-          
+
           .checkbox-item {
             min-height: 36px;
           }
-          
+
           .checkbox-item label {
             font-size: 12px;
           }
-          
+
           .clear-filter {
             padding: 8px;
             font-size: 12px;
             min-height: 36px;
           }
         }
-        
+
         /* Landscape orientation for mobile */
         @media (max-width: 768px) and (orientation: landscape) {
           .user-filter, .group-filter, .tag-filter {
             max-height: 40vh;
             overflow-y: auto;
           }
-          
+
           .checkbox-list {
             max-height: 150px;
           }
-          
+
           #map {
             height: 45vh;
           }
         }
-        
+
         /* High DPI displays */
         @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
           .checkbox-item input[type="checkbox"] {
             transform: scale(1.1);
           }
-          
+
           .collapse-toggle {
             font-weight: bold;
           }
         }
-        
+
         /* Touch device optimizations */
         @media (hover: none) and (pointer: coarse) {
           .checkbox-item:hover {
             background-color: transparent;
           }
-          
+
           .filter-header:hover {
             background-color: transparent;
           }
-          
+
           .clear-filter:hover {
             opacity: 0.8;
           }
-          
+
           .filter-switcher button:hover {
             background-color: #1e90ff;
             color: white;
           }
-          
+
           .filter-switcher button.active:hover {
             background-color: #1e90ff;
           }
         }
-        
+
         /* Mobile-specific improvements */
         .mobile-view .filter-switcher {
           box-shadow: 0 2px 8px rgba(0,0,0,0.15);
         }
-        
+
         .mobile-view .filter-switcher button {
           transition: all 0.2s ease;
           position: relative;
           overflow: hidden;
         }
-        
+
         .mobile-view .filter-switcher button::after {
           content: '';
           position: absolute;
@@ -1232,63 +1594,63 @@
           transform: translate(-50%, -50%);
           transition: width 0.3s ease, height 0.3s ease;
         }
-        
+
         .mobile-view .filter-switcher button:active::after {
           width: 100px;
           height: 100px;
         }
-        
+
         .mobile-view .checkbox-item {
           transition: all 0.2s ease;
           border-radius: 8px;
         }
-        
+
         .mobile-view .checkbox-item:active {
           background-color: #e3f2fd;
           transform: scale(0.98);
         }
-        
+
         .mobile-view .clear-filter {
           transition: all 0.2s ease;
           position: relative;
           overflow: hidden;
         }
-        
+
         .mobile-view .clear-filter:active {
           transform: scale(0.95);
         }
-        
+
         .mobile-view .collapse-toggle {
           transition: all 0.2s ease;
         }
-        
+
         .mobile-view .collapse-toggle:active {
           transform: scale(0.9);
         }
-        
+
         /* Mobile landscape optimizations */
         .mobile-landscape .filter-switcher {
           flex-direction: row;
           gap: 4px;
         }
-        
+
         .mobile-landscape .filter-switcher button {
           flex: 1;
           padding: 8px 4px;
           font-size: 12px;
         }
-        
+
         /* Mobile accessibility improvements */
         .mobile-view input[type="checkbox"]:focus {
           outline: 2px solid #1e90ff;
           outline-offset: 2px;
         }
-        
+
         .mobile-view button:focus {
           outline: 2px solid #1e90ff;
           outline-offset: 2px;
         }
-        
+
         /* Mobile performance optimizations */
         .mobile-view * {
           -webkit-tap-highlight-color: transparent;
@@ -1296,18 +1658,18 @@
           -webkit-user-select: none;
           user-select: none;
         }
-        
+
         .mobile-view .checkbox-item label {
           -webkit-user-select: none;
           user-select: none;
         }
-        
+
         /* Mobile scroll improvements */
         .mobile-view .checkbox-list {
           -webkit-overflow-scrolling: touch;
           scroll-behavior: smooth;
         }
-        
+
         /* Mobile notification improvements */
         .mobile-view .notification {
           position: fixed;
@@ -1319,7 +1681,7 @@
           border-radius: 12px;
           box-shadow: 0 4px 20px rgba(0,0,0,0.15);
         }
-        
+
         /* Mobile theme toggle improvements */
         .mobile-view .theme-toggle {
           position: fixed;
@@ -1331,7 +1693,7 @@
           backdrop-filter: blur(10px);
           background: rgba(255, 255, 255, 0.9);
         }
-        
+
         /* Mobile filter improvements */
         .mobile-view .user-filter,
         .mobile-view .group-filter,
@@ -1341,44 +1703,44 @@
           backdrop-filter: blur(10px);
           background: rgba(255, 255, 255, 0.95);
         }
-        
+
         /* Mobile popup improvements */
         .mobile-view .leaflet-popup-content {
           font-size: 14px;
           line-height: 1.4;
         }
-        
+
         .mobile-view .popup-header {
           flex-direction: column;
           text-align: center;
           gap: 10px;
         }
-        
+
         .mobile-view .popup-avatar {
           width: 80px;
           height: 80px;
           margin: 0 auto;
         }
-        
+
         .mobile-view .popup-username {
           font-size: 16px;
         }
-        
+
         .mobile-view .popup-description {
           font-size: 14px;
           padding: 12px;
         }
-        
+
         .mobile-view .popup-tags {
           justify-content: center;
           gap: 8px;
         }
-        
+
         .mobile-view .popup-tag {
           padding: 6px 10px;
           font-size: 12px;
         }
-        
+
         /* Dark mode support for mobile */
         @media (prefers-color-scheme: dark) {
           .user-filter, .group-filter, .tag-filter, .filter-switcher, .theme-toggle, .notification {
@@ -1386,34 +1748,34 @@
             color: #ffffff;
             border: 1px solid #444;
           }
-          
+
           .checkbox-list {
             background: #1a1a1a;
             border-color: #444;
           }
-          
+
           .checkbox-item:hover {
             background-color: #3a3a3a;
           }
-          
+
           .filter-header .filter-title {
             color: #ffffff;
           }
-          
+
           .instructions {
             color: #cccccc;
           }
-          
+
           .selection-counter {
             color: #cccccc;
           }
-          
+
           .filter-switcher button {
             background: #2d2d2d;
             color: #ffffff;
             border-color: #444;
           }
-          
+
           .filter-switcher button.active {
             background: #1e90ff;
             color: #ffffff;
@@ -1435,21 +1797,21 @@
             max-height: 60vh;
             z-index: 1000;
           }
-          
+
           .user-filter.collapsed,
           .group-filter.collapsed,
           .tag-filter.collapsed {
             top: 70px;
             max-height: 48px;
           }
-          
+
           .user-filter .filter-content,
           .group-filter .filter-content,
           .tag-filter .filter-content {
             max-height: 50vh;
           }
         }
-        
+
         @media (max-width: 480px) {
           .user-filter,
           .group-filter,
@@ -1458,20 +1820,20 @@
             padding: 10px 12px;
             max-height: 55vh;
           }
-          
+
           .user-filter.collapsed,
           .group-filter.collapsed,
           .tag-filter.collapsed {
             top: 80px;
           }
-          
+
           .user-filter .filter-content,
           .group-filter .filter-content,
           .tag-filter .filter-content {
             max-height: 45vh;
           }
         }
-        
+
         @media (max-width: 360px) {
           .user-filter,
           .group-filter,
@@ -1480,13 +1842,13 @@
             padding: 8px 10px;
             max-height: 50vh;
           }
-          
+
           .user-filter.collapsed,
           .group-filter.collapsed,
           .tag-filter.collapsed {
             top: 85px;
           }
-          
+
           .user-filter .filter-content,
           .group-filter .filter-content,
           .tag-filter .filter-content {
@@ -1511,13 +1873,13 @@
           backdrop-filter: blur(10px);
           box-shadow: 0 2px 10px rgba(0,0,0,0.2);
         }
-        
+
         @media (max-width: 768px) {
           .mobile-filter-indicator {
             display: block;
           }
         }
-        
+
         /* Enhanced mobile touch support */
         @media (max-width: 768px) {
           .filter-switcher button,
@@ -1527,13 +1889,76 @@
             -webkit-tap-highlight-color: rgba(30, 144, 255, 0.3);
             touch-action: manipulation;
           }
-          
+
           .filter-switcher button:active,
           .user-filter .checkbox-item:active,
           .group-filter .checkbox-item:active,
           .tag-filter .checkbox-item:active {
             transform: scale(0.98);
             transition: transform 0.1s ease;
+          }
+        }
+
+        /* Update map margins based on visible filters */
+        .update-map-margins {
+          margin-top: 200px;
+        }
+
+
+
+        /* Mobile styles for unified filter */
+        @media (max-width: 768px) {
+          .unified-filter {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            transform: none;
+            min-width: auto;
+            max-width: none;
+            width: auto;
+            padding: 12px 16px;
+          }
+
+          .unified-filter .filter-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+          }
+
+          .unified-filter .filter-content {
+            max-height: 50vh;
+          }
+
+          .unified-filter .filter-actions {
+            flex-direction: column;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .unified-filter {
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            padding: 10px 12px;
+          }
+
+          .unified-filter .filter-title {
+            font-size: 15px;
+          }
+
+          .unified-filter .checkbox-item {
+            padding: 6px 8px;
+            margin: 6px 0;
+          }
+
+          .unified-filter .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+          }
+
+          .unified-filter .checkbox-item label {
+            font-size: 13px;
           }
         }
     </style>
@@ -1548,81 +1973,28 @@
   Пользователи
 </div>
 
-<!-- Filter Switcher -->
-<div class="filter-switcher" id="filterSwitcher">
-  <button class="active" onclick="switchToFilter('users')">Пользователи</button>
-  <button onclick="switchToFilter('groups')">Группы</button>
-  <button onclick="switchToFilter('tags')">Теги</button>
+
+
+<!-- Unified Filter Interface -->
+<div class="unified-filter" id="unifiedFilter">
+  <div class="filter-header">
+    <div class="filter-title" onclick="toggleUnifiedFilter()">
+      <span>🔍</span>
+      Фильтры карты
+    </div>
+    <div class="filter-type-buttons">
+      <button class="filter-type-btn active" onclick="switchFilterType('users')">👥 Пользователи</button>
+      <button class="filter-type-btn" onclick="switchFilterType('groups')">🤝 Группы</button>
+      <button class="filter-type-btn" onclick="switchFilterType('tags')">🏷️ Теги</button>
+    </div>
+    <button class="collapse-toggle" id="unifiedFilterToggle" onclick="toggleUnifiedFilter()">▼</button>
+  </div>
+
+  <div class="filter-content" id="filterContent">
+    <!-- Content will be dynamically populated -->
+  </div>
 </div>
 
-<div class="user-filter" id="userFilter">
-    <div class="filter-header" onclick="toggleUserFilter()">
-        <div class="filter-title">Фильтр по пользователям</div>
-        <button class="collapse-toggle" id="userFilterToggle">▼</button>
-    </div>
-
-    <div class="filter-content" id="userFilterContent">
-        <div class="instructions">Выберите пользователей для фильтрации локаций</div>
-
-        <div class="select-all-container">
-            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
-            <label for="selectAll">Выбрать всех</label>
-        </div>
-
-        <div class="checkbox-list" id="userCheckboxes">
-            <!-- Checkboxes will be populated here -->
-        </div>
-
-        <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
-        <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
-    </div>
-</div>
-
-<div class="group-filter" id="groupFilter" style="display: none;">
-    <div class="filter-header" onclick="toggleGroupFilter()">
-        <div class="filter-title">Фильтр по группам</div>
-        <button class="collapse-toggle" id="groupFilterToggle">▼</button>
-    </div>
-
-    <div class="filter-content" id="groupFilterContent">
-        <div class="instructions">Выберите группы для фильтрации локаций</div>
-
-        <div class="select-all-container">
-            <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
-            <label for="selectAllGroups">Выбрать все группы</label>
-        </div>
-
-        <div class="checkbox-list" id="groupCheckboxes">
-            <!-- Group checkboxes will be populated here -->
-        </div>
-
-        <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
-        <button class="clear-filter" onclick="clearGroupFilter()">Очистить фильтр</button>
-    </div>
-</div>
-
-<div class="tag-filter" id="tagFilter" style="display: none;">
-    <div class="filter-header" onclick="toggleTagFilter()">
-        <div class="filter-title">Фильтр по тегам</div>
-        <button class="collapse-toggle" id="tagFilterToggle">▼</button>
-    </div>
-
-    <div class="filter-content" id="tagFilterContent">
-        <div class="instructions">Выберите теги для фильтрации локаций</div>
-
-        <div class="select-all-container">
-            <input type="checkbox" id="selectAllTags" onchange="toggleSelectAllTags()">
-            <label for="selectAllTags">Выбрать все теги</label>
-        </div>
-
-        <div class="checkbox-list" id="tagCheckboxes">
-            <!-- Tag checkboxes will be populated here -->
-        </div>
-
-        <div class="selection-counter" id="tagSelectionCounter">Выбрано: 0 тегов</div>
-        <button class="clear-filter" onclick="clearTagFilter()">Очистить фильтр</button>
-    </div>
-</div>
 <div id="map"></div>
 
 <!-- Yandex.Metrika counter -->
@@ -2299,37 +2671,56 @@
         }
       }
 
-      // Switch between user and group filters
+      // Switch between user, group and tag filters
       function switchToFilter(filterType) {
         const userFilter = document.getElementById('userFilter');
         const groupFilter = document.getElementById('groupFilter');
         const tagFilter = document.getElementById('tagFilter');
-        const userFilterBtn = document.getElementById('userFilterBtn');
-        const groupFilterBtn = document.getElementById('groupFilterBtn');
-        const tagFilterBtn = document.getElementById('tagFilterBtn');
 
-        if (filterType === 'user') {
-          userFilter.style.display = 'block';
-          groupFilter.style.display = 'none';
-          tagFilter.style.display = 'none';
-          userFilterBtn.classList.add('active');
-          groupFilterBtn.classList.remove('active');
-          tagFilterBtn.classList.remove('active');
-        } else if (filterType === 'group') {
-          userFilter.style.display = 'none';
-          groupFilter.style.display = 'block';
-          tagFilter.style.display = 'none';
-          userFilterBtn.classList.remove('active');
-          groupFilterBtn.classList.add('active');
-          tagFilterBtn.classList.remove('active');
-        } else if (filterType === 'tag') {
-          userFilter.style.display = 'none';
-          groupFilter.style.display = 'none';
-          tagFilter.style.display = 'block';
-          userFilterBtn.classList.remove('active');
-          groupFilterBtn.classList.remove('active');
-          tagFilterBtn.classList.add('active');
+        // Get all buttons in the filter switcher
+        const filterSwitcher = document.getElementById('filterSwitcher');
+        const buttons = filterSwitcher.querySelectorAll('button');
+
+        // Hide all filters first
+        if (userFilter) userFilter.style.display = 'none';
+        if (groupFilter) groupFilter.style.display = 'none';
+        if (tagFilter) tagFilter.style.display = 'none';
+
+        // Remove active class from all buttons
+        buttons.forEach(btn => btn.classList.remove('active'));
+
+        // Show the selected filter and activate the corresponding button
+        if (filterType === 'users') {
+          if (userFilter) userFilter.style.display = 'block';
+          buttons[0].classList.add('active'); // First button (Пользователи)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Пользователи';
+          }
+        } else if (filterType === 'groups') {
+          if (groupFilter) groupFilter.style.display = 'block';
+          buttons[1].classList.add('active'); // Second button (Группы)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Группы';
+          }
+        } else if (filterType === 'tags') {
+          if (tagFilter) tagFilter.style.display = 'block';
+          buttons[2].classList.add('active'); // Third button (Теги)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Теги';
+          }
         }
+
+        // Update map margins based on visible filters
+        updateMapMargins();
       }
 
       // Auto-collapse filters on mobile devices
@@ -2340,21 +2731,27 @@
           const groupFilter = document.getElementById('groupFilter');
           const tagFilter = document.getElementById('tagFilter');
 
-          if (!userFilter.classList.contains('collapsed')) {
+          if (userFilter && !userFilter.classList.contains('collapsed')) {
             userFilter.classList.add('collapsed');
-            document.getElementById('userFilterToggle').textContent = '▲';
+            const toggle = userFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
           }
 
-          if (!groupFilter.classList.contains('collapsed')) {
+          if (groupFilter && !groupFilter.classList.contains('collapsed')) {
             groupFilter.classList.add('collapsed');
-            document.getElementById('groupFilterToggle').textContent = '▲';
+            const toggle = groupFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
           }
 
-          if (!tagFilter.classList.contains('collapsed')) {
+          if (tagFilter && !tagFilter.classList.contains('collapsed')) {
             tagFilter.classList.add('collapsed');
-            document.getElementById('tagFilterToggle').textContent = '▲';
+            const toggle = tagFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
           }
         }
+
+        // Update map margins after collapsing
+        updateMapMargins();
       }
 
       // Геолокация пользователя
@@ -2386,6 +2783,29 @@
         await loadTags(); // Load tags for the tag filter
         await loadMapData();
 
+        // Initialize filters - show users filter by default, hide others
+        const userFilter = document.getElementById('userFilter');
+        const groupFilter = document.getElementById('groupFilter');
+        const tagFilter = document.getElementById('tagFilter');
+
+        if (userFilter) userFilter.style.display = 'block';
+        if (groupFilter) groupFilter.style.display = 'none';
+        if (tagFilter) groupFilter.style.display = 'none';
+
+        // Initialize unified filter
+        const filterContent = document.getElementById('filterContent');
+        if (filterContent) {
+          populateUserFilterContent(filterContent);
+          // Set active button
+          const userButton = document.querySelector('.filter-type-btn[onclick*="users"]');
+          if (userButton) {
+            userButton.classList.add('active');
+          }
+        }
+
+        // Update map margins
+        updateMapMargins();
+
         // Check mobile and auto-collapse filters if needed
         checkMobileAndCollapse();
         updateMobileLayout(); // Initial call for correct layout on load
@@ -2406,17 +2826,17 @@
       function updateMobileLayout() {
         const isMobile = window.innerWidth <= 768;
         const isLandscape = window.innerWidth > window.innerHeight;
-        
+
         if (isMobile) {
           // Optimize for mobile
           document.body.classList.add('mobile-view');
-          
+
           if (isLandscape) {
             document.body.classList.add('mobile-landscape');
           } else {
             document.body.classList.remove('mobile-landscape');
           }
-          
+
           // Adjust map height for mobile
           const map = document.getElementById('map');
           if (map) {
@@ -2440,39 +2860,39 @@
             checkbox.addEventListener('touchstart', function() {
               this.style.transform = 'scale(1.1)';
             });
-            
+
             checkbox.addEventListener('touchend', function() {
               this.style.transform = 'scale(1)';
             });
           });
-          
+
           // Add touch feedback for buttons
           const buttons = document.querySelectorAll('button');
           buttons.forEach(button => {
             button.addEventListener('touchstart', function() {
               this.style.opacity = '0.7';
             });
-            
+
             button.addEventListener('touchend', function() {
               this.style.opacity = '1';
             });
           });
-          
+
           // Add swipe gestures for filter switching (optional)
           let startX = 0;
           let startY = 0;
-          
+
           document.addEventListener('touchstart', function(e) {
             startX = e.touches[0].clientX;
             startY = e.touches[0].clientY;
           });
-          
+
           document.addEventListener('touchend', function(e) {
             const endX = e.changedTouches[0].clientX;
             const endY = e.changedTouches[0].clientX;
             const diffX = startX - endX;
             const diffY = startY - endY;
-            
+
             // Horizontal swipe for filter switching
             if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
               const currentFilter = getCurrentActiveFilter();
@@ -2524,55 +2944,55 @@
             backdrop-filter: blur(10px);
             border-bottom: 1px solid #ddd;
           }
-          
+
           .mobile-view .user-filter,
           .mobile-view .group-filter,
           .mobile-view .tag-filter {
             margin-top: 5px;
           }
-          
+
           .mobile-view .checkbox-list {
             max-height: 60vh;
           }
-          
+
           .mobile-landscape .checkbox-list {
             max-height: 40vh;
           }
-          
+
           .mobile-view .filter-header {
             background: rgba(255, 255, 255, 0.8);
             border-radius: 8px;
             margin-bottom: 8px;
           }
-          
+
           .mobile-view .clear-filter {
             margin-top: 12px;
             border-radius: 8px;
             font-weight: bold;
           }
-          
+
           .mobile-view .selection-counter {
             background: rgba(0, 0, 0, 0.05);
             padding: 8px;
             border-radius: 6px;
             margin: 8px 0;
           }
-          
+
           /* Mobile scrollbar styling */
           .mobile-view .checkbox-list::-webkit-scrollbar {
             width: 6px;
           }
-          
+
           .mobile-view .checkbox-list::-webkit-scrollbar-track {
             background: #f1f1f1;
             border-radius: 3px;
           }
-          
+
           .mobile-view .checkbox-list::-webkit-scrollbar-thumb {
             background: #c1c1c1;
             border-radius: 3px;
           }
-          
+
           .mobile-view .checkbox-list::-webkit-scrollbar-thumb:hover {
             background: #a8a8a8;
           }
@@ -2620,6 +3040,417 @@
             </div>
        `;
         marker.bindPopup(popup);
+      }
+
+      // Update map margins based on visible filters
+      function updateMapMargins() {
+        const map = document.getElementById('map');
+        const userFilter = document.getElementById('userFilter');
+        const groupFilter = document.getElementById('groupFilter');
+        const tagFilter = document.getElementById('tagFilter');
+
+        let totalMargin = 0;
+
+        // Check which filters are visible and not collapsed
+        if (userFilter.style.display !== 'none' && !userFilter.classList.contains('collapsed')) {
+          totalMargin += 200; // Approximate height of expanded filter
+        }
+        if (groupFilter.style.display !== 'none' && !groupFilter.classList.contains('collapsed')) {
+          totalMargin += 200;
+        }
+        if (tagFilter.style.display !== 'none' && !tagFilter.classList.contains('collapsed')) {
+          totalMargin += 200;
+        }
+
+        // Add margin for filter switcher
+        totalMargin += 60;
+
+        // Apply margin to map
+        map.style.marginTop = `${totalMargin}px`;
+      }
+
+      // Switch filter type in unified interface
+      function switchFilterType(filterType) {
+        const filterContent = document.getElementById('filterContent');
+
+        // Update active button
+        const buttons = document.querySelectorAll('.filter-type-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+
+        const activeButton = document.querySelector(`.filter-type-btn[onclick*="${filterType}"]`);
+        if (activeButton) {
+          activeButton.classList.add('active');
+        }
+
+        // Clear current content
+        filterContent.innerHTML = '';
+
+        if (filterType === 'users') {
+          populateUserFilterContent(filterContent);
+        } else if (filterType === 'groups') {
+          populateGroupFilterContent(filterContent);
+        } else if (filterType === 'tags') {
+          populateTagFilterContent(filterContent);
+        }
+      }
+
+      // Populate user filter content
+      function populateUserFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите пользователей для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllUsers" onchange="toggleSelectAllUsers()">
+            <label for="selectAllUsers">Выбрать всех пользователей</label>
+          </div>
+
+          <div class="checkbox-list" id="userCheckboxes">
+            <!-- User checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="userSelectionCounter">Выбрано: 0 пользователей</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter users" onclick="clearUserFilter()">Очистить</button>
+            <button class="apply-filter" onclick="applyUserFilter()">Применить</button>
+          </div>
+        `;
+
+        // Populate user checkboxes
+        populateUserCheckboxes();
+      }
+
+      // Populate group filter content
+      function populateGroupFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите группы для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
+            <label for="selectAllGroups">Выбрать все группы</label>
+          </div>
+
+          <div class="checkbox-list" id="groupCheckboxes">
+            <!-- Group checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter groups" onclick="clearGroupFilter()">Очистить</button>
+            <button class="apply-filter" onclick="applyGroupFilter()">Применить</button>
+          </div>
+        `;
+
+        // Populate group checkboxes
+        populateGroupCheckboxes();
+      }
+
+      // Populate tag filter content
+      function populateTagFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите теги для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllTags" onchange="toggleSelectAllTags()">
+            <label for="selectAllTags">Выбрать все теги</label>
+          </div>
+
+          <div class="checkbox-list" id="tagCheckboxes">
+            <!-- Tag checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="tagSelectionCounter">Выбрано: 0 тегов</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter tags" onclick="clearTagFilter()">Очистить</button>
+            <button class="apply-filter" onclick="applyTagFilter()">Применить</button>
+          </div>
+        `;
+
+        // Populate tag checkboxes
+        populateTagCheckboxes();
+      }
+
+      // Populate user checkboxes in unified interface
+      function populateUserCheckboxes() {
+        const container = document.getElementById('userCheckboxes');
+        if (!container || !allUsers) return;
+
+        container.innerHTML = '';
+
+        allUsers.forEach(user => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_${user.telegram_id}`;
+          checkbox.value = user.telegram_id;
+          checkbox.onchange = () => updateUserSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `user_${user.telegram_id}`;
+          label.textContent = user.first_name || user.username || `User ${user.telegram_id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateUserSelection();
+      }
+
+      // Populate group checkboxes in unified interface
+      function populateGroupCheckboxes() {
+        const container = document.getElementById('groupCheckboxes');
+        if (!container || !allGroups) return;
+
+        container.innerHTML = '';
+
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = () => updateGroupSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_${group.id}`;
+          label.textContent = `${group.title} (${group.member_count || 0} участников)`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateGroupSelection();
+      }
+
+      // Populate tag checkboxes in unified interface
+      function populateTagCheckboxes() {
+        const container = document.getElementById('tagCheckboxes');
+        if (!container || !allTags) return;
+
+        container.innerHTML = '';
+
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = () => updateTagSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_${tag.id}`;
+
+          const tagColor = document.createElement('span');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color || '#666666';
+
+          const tagName = document.createElement('span');
+          tagName.textContent = `${tag.name} (${tag.location_count || 0} локаций)`;
+
+          label.appendChild(tagColor);
+          label.appendChild(tagName);
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateTagSelection();
+      }
+
+      // Update user selection counter
+      function updateUserSelection() {
+        const checkboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('userSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} пользователей`;
+        }
+        updateSelectAllUsersState();
+      }
+
+      // Update group selection counter
+      function updateGroupSelection() {
+        const checkboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('groupSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} групп`;
+        }
+        updateSelectAllGroupsState();
+      }
+
+      // Update tag selection counter
+      function updateTagSelection() {
+        const checkboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('tagSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} тегов`;
+        }
+        updateSelectAllTagsState();
+      }
+
+      // Toggle select all users
+      function toggleSelectAllUsers() {
+        const selectAllCheckbox = document.getElementById('selectAllUsers');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateUserSelection();
+      }
+
+      // Toggle select all groups
+      function toggleSelectAllGroups() {
+        const selectAllCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateGroupSelection();
+      }
+
+      // Toggle select all tags
+      function toggleSelectAllTags() {
+        const selectAllCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateTagSelection();
+      }
+
+      // Update select all users state
+      function updateSelectAllUsersState() {
+        const selectAllCheckbox = document.getElementById('selectAllUsers');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update select all groups state
+      function updateSelectAllGroupsState() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllGroupsCheckbox.checked = false;
+          selectAllGroupsCheckbox.indeterminate = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllGroupsCheckbox.checked = true;
+          selectAllGroupsCheckbox.indeterminate = false;
+        } else {
+          selectAllGroupsCheckbox.checked = false;
+          selectAllGroupsCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update select all tags state
+      function updateSelectAllTagsState() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllTagsCheckbox.checked = false;
+          selectAllTagsCheckbox.indeterminate = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllTagsCheckbox.checked = true;
+          selectAllTagsCheckbox.indeterminate = false;
+        } else {
+          selectAllTagsCheckbox.checked = false;
+          selectAllTagsCheckbox.indeterminate = true;
+        }
+      }
+
+      // Clear user filter
+      function clearUserFilter() {
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateUserSelection();
+      }
+
+      // Clear group filter
+      function clearGroupFilter() {
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateGroupSelection();
+      }
+
+      // Clear tag filter
+      function clearTagFilter() {
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateTagSelection();
+      }
+
+      // Apply user filter
+      function applyUserFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        loadMapData(selectedUsers, [], []);
+      }
+
+      // Apply group filter
+      function applyGroupFilter() {
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        loadMapData([], selectedGroups, []);
+      }
+
+      // Apply tag filter
+      function applyTagFilter() {
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        loadMapData([], [], selectedTags);
+      }
+
+      // Toggle unified filter collapse/expand
+      function toggleUnifiedFilter() {
+        const unifiedFilter = document.getElementById('unifiedFilter');
+        const unifiedFilterToggle = document.getElementById('unifiedFilterToggle');
+
+        if (unifiedFilter.classList.contains('collapsed')) {
+          unifiedFilter.classList.remove('collapsed');
+          unifiedFilterToggle.textContent = '▼';
+        } else {
+          unifiedFilter.classList.add('collapsed');
+          unifiedFilterToggle.textContent = '▲';
+        }
       }
 </script>
 </body>
