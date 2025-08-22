@@ -188,7 +188,16 @@
           border-radius: 8px;
           font-family: Arial, sans-serif;
           box-shadow: 0 0 5px rgba(0,0,0,0.3);
-          min-width: 200px;
+          min-width: 250px;
+          max-height: 80vh;
+          overflow-y: auto;
+        }
+
+        .user-filter .instructions {
+          font-size: 11px;
+          color: #888;
+          margin-bottom: 8px;
+          font-style: italic;
         }
 
         .user-filter .selection-counter {
@@ -198,38 +207,50 @@
           text-align: center;
         }
 
-        .user-filter select {
-          width: 100%;
-          padding: 8px;
+        .user-filter .checkbox-list {
+          max-height: 300px;
+          overflow-y: auto;
           border: 1px solid #ddd;
           border-radius: 4px;
-          font-size: 14px;
-          background: white;
-          min-height: 100px;
+          padding: 8px;
+          background: #f9f9f9;
         }
 
-        .user-filter select option {
-          padding: 4px 8px;
-          margin: 2px 0;
+        .user-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 4px 0;
+          padding: 4px;
+          border-radius: 4px;
+          transition: background-color 0.2s;
         }
 
-        .user-filter select option:checked {
-          background: #1e90ff;
-          color: white;
+        .user-filter .checkbox-item:hover {
+          background-color: #e3f2fd;
         }
 
-        .user-filter label {
-          display: block;
-          margin-bottom: 5px;
+        .user-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 8px;
+          cursor: pointer;
+        }
+
+        .user-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+        }
+
+        .user-filter .select-all-container {
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 8px;
+          margin-bottom: 8px;
+        }
+
+        .user-filter .select-all-container label {
           font-weight: bold;
           color: #333;
-        }
-
-        .user-filter .instructions {
-          font-size: 11px;
-          color: #888;
-          margin-bottom: 8px;
-          font-style: italic;
         }
 
         .clear-filter {
@@ -254,11 +275,18 @@
 <div class="theme-toggle" onclick="toggleTheme()">🌗 Сменить тему</div>
 <div class="notification" id="notification"></div>
 <div class="user-filter">
-    <label for="userSelect">Фильтр по пользователям (множественный выбор):</label>
-    <div class="instructions">Используйте Ctrl+Click (Cmd+Click на Mac) для выбора нескольких пользователей</div>
-    <select id="userSelect" multiple onchange="filterByUser()">
-        <option value="">Все пользователи</option>
-    </select>
+    <label for="userSelect">Фильтр по пользователям:</label>
+    <div class="instructions">Выберите пользователей для фильтрации локаций</div>
+
+    <div class="select-all-container">
+        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+        <label for="selectAll">Выбрать всех</label>
+    </div>
+
+    <div class="checkbox-list" id="userCheckboxes">
+        <!-- Checkboxes will be populated here -->
+    </div>
+
     <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
     <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
 </div>
@@ -460,7 +488,7 @@
         try {
           const response = await fetch('/api/users');
           const data = await response.json();
-
+          
           if (data.status === 'success') {
             allUsers = data.data;
             populateUserFilter();
@@ -470,36 +498,77 @@
         }
       }
 
-      // Populate the user filter dropdown
+      // Populate the user filter with checkboxes
       function populateUserFilter() {
-        const select = document.getElementById('userSelect');
-
-        // Clear existing options except the first one
-        while (select.children.length > 1) {
-          select.removeChild(select.lastChild);
-        }
-
-        // Add user options
+        const container = document.getElementById('userCheckboxes');
+        container.innerHTML = '';
+        
+        // Add checkbox for each user
         allUsers.forEach(user => {
-          const option = document.createElement('option');
-          option.value = user.id;
-          option.textContent = user.username || user.first_name || `User ${user.id}`;
-          select.appendChild(option);
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+          
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_${user.id}`;
+          checkbox.value = user.id;
+          checkbox.onchange = filterByUser;
+          
+          const label = document.createElement('label');
+          label.htmlFor = `user_${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
+          
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
         });
+      }
+
+      // Toggle select all users
+      function toggleSelectAll() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+        
+        filterByUser();
       }
 
       // Filter map by user
       function filterByUser() {
-        const select = document.getElementById('userSelect');
-        const selectedUserIds = Array.from(select.options).filter(option => option.selected).map(option => option.value);
-
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+        
         // Update selection counter
         updateSelectionCounter(selectedUserIds.length);
-
+        
+        // Update select all checkbox state
+        updateSelectAllState();
+        
         if (selectedUserIds.length === 0) {
           loadMapData(); // Load all locations if no users are selected
         } else {
           loadMapData(selectedUserIds);
+        }
+      }
+
+      // Update select all checkbox state
+      function updateSelectAllState() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked').length;
+        
+        if (checkedCount === 0) {
+          selectAllCheckbox.indeterminate = false;
+          selectAllCheckbox.checked = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.indeterminate = false;
+          selectAllCheckbox.checked = true;
+        } else {
+          selectAllCheckbox.indeterminate = true;
+          selectAllCheckbox.checked = false;
         }
       }
 
@@ -519,9 +588,16 @@
 
       // Clear filter and show all locations
       function clearFilter() {
-        const select = document.getElementById('userSelect');
-        // Clear all selected options
-        Array.from(select.options).forEach(option => option.selected = false);
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        
+        // Clear all checkboxes
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+        
         updateSelectionCounter(0);
         loadMapData();
       }
