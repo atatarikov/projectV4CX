@@ -212,9 +212,9 @@
         // ГЛОБАЛЬНО переопределяем дефолтный маркер
       L.Marker.prototype.options.icon = DefaultIcon;
 
-      let map, lightLayer, darkLayer, osmLayer;
+      let map, lightLayer, darkLayer, osmLayer, stadiamapsLayer;
       let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
-      const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM'];
+      const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM', 'stadiamaps'];
 
       // Инициализация карты
       map = L.map('map').setView([55.7558, 37.6173], 13);
@@ -232,7 +232,14 @@
         attribution: '&copy; OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team'
       });
 
-      const themes = [lightLayer, darkLayer, osmLayer];
+      stadiamapsLayer = L.tileLayer('https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.{ext}', {
+      	minZoom: 0,
+	    maxZoom: 20,
+        attribution: '&copy; stadiamaps',
+        ext: 'png'
+      });
+
+      const themes = [lightLayer, darkLayer, osmLayer, stadiamapsLayer];
 
       // Всегда держим на карте один базовый слой
       function setTheme(index) {
@@ -246,7 +253,7 @@
       }
 
       // Стартуем со светлой темы
-      setTheme(2);
+      setTheme(3);
 
       // Кнопка переключения циклом: light → dark → hot → light ...
       function toggleTheme() {
