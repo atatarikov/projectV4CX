@@ -191,6 +191,51 @@
           min-width: 250px;
           max-height: 80vh;
           overflow-y: auto;
+          transition: all 0.3s ease;
+        }
+
+        .user-filter.collapsed {
+          max-height: 50px;
+          overflow: hidden;
+        }
+
+        .user-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 10px;
+        }
+
+        .user-filter .filter-header .filter-title {
+          font-weight: bold;
+          color: #333;
+          margin: 0;
+        }
+
+        .user-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+        }
+
+        .user-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+        }
+
+        .user-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .user-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .user-filter.collapsed .filter-content {
+          opacity: 0;
         }
 
         .user-filter .instructions {
@@ -253,10 +298,10 @@
           color: #333;
         }
 
-        .clear-filter {
+        .user-filter .clear-filter {
           margin-top: 8px;
           padding: 5px 10px;
-          background: #f44336;
+          background: #d32f2f;
           color: white;
           border: none;
           border-radius: 4px;
@@ -265,14 +310,14 @@
           width: 100%;
         }
 
-        .clear-filter:hover {
+        .user-filter .clear-filter:hover {
           background: #d32f2f;
         }
 
         .group-filter {
           position: absolute;
-          top: 10px;
-          right: 280px;
+          top: 70px;
+          right: 10px;
           z-index: 1000;
           background: white;
           padding: 10px 15px;
@@ -282,6 +327,51 @@
           min-width: 250px;
           max-height: 80vh;
           overflow-y: auto;
+          transition: all 0.3s ease;
+        }
+
+        .group-filter.collapsed {
+          max-height: 50px;
+          overflow: hidden;
+        }
+
+        .group-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 10px;
+        }
+
+        .group-filter .filter-header .filter-title {
+          font-weight: bold;
+          color: #333;
+          margin: 0;
+        }
+
+        .group-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+        }
+
+        .group-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+        }
+
+        .group-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .group-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .group-filter.collapsed .filter-content {
+          opacity: 0;
         }
 
         .group-filter .instructions {
@@ -359,44 +449,166 @@
         .group-filter .clear-filter:hover {
           background: #f57c00;
         }
+
+        .filter-switcher {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1001;
+          background: white;
+          padding: 8px 12px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .filter-switcher button {
+          padding: 6px 12px;
+          border: 1px solid #ddd;
+          background: white;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+          transition: all 0.2s ease;
+        }
+
+        .filter-switcher button.active {
+          background: #1e90ff;
+          color: white;
+          border-color: #1e90ff;
+        }
+
+        .filter-switcher button:hover {
+          background: #f0f0f0;
+        }
+
+        .filter-switcher button.active:hover {
+          background: #1c86ee;
+        }
+
+        /* Adjust filter positions when switcher is active */
+        .filter-switcher ~ .user-filter {
+          top: 60px;
+        }
+
+        .filter-switcher ~ .group-filter {
+          top: 60px;
+        }
+
+        /* Responsive design for mobile devices */
+        @media (max-width: 768px) {
+          .user-filter, .group-filter {
+            position: relative;
+            top: auto;
+            right: auto;
+            margin: 10px;
+            min-width: auto;
+            width: calc(100% - 20px);
+            max-height: none;
+          }
+
+          .group-filter {
+            margin-top: 20px;
+          }
+
+          .theme-toggle {
+            position: relative;
+            top: auto;
+            left: auto;
+            margin: 10px;
+            text-align: center;
+            width: calc(100% - 20px);
+          }
+
+          .notification {
+            position: relative;
+            top: auto;
+            left: auto;
+            margin: 10px;
+            max-width: none;
+          }
+
+          #map {
+            height: 70vh;
+            margin-top: 20px;
+          }
+        }
+
+        /* Small mobile devices */
+        @media (max-width: 480px) {
+          .user-filter, .group-filter {
+            margin: 5px;
+            width: calc(100% - 10px);
+            padding: 8px 10px;
+          }
+
+          .checkbox-list {
+            max-height: 200px;
+          }
+
+          .filter-header .filter-title {
+            font-size: 14px;
+          }
+        }
     </style>
 </head>
 <body>
 
 <div class="theme-toggle" onclick="toggleTheme()">🌗 Сменить тему</div>
 <div class="notification" id="notification"></div>
-<div class="user-filter">
-    <label for="userSelect">Фильтр по пользователям:</label>
-    <div class="instructions">Выберите пользователей для фильтрации локаций</div>
 
-    <div class="select-all-container">
-        <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
-        <label for="selectAll">Выбрать всех</label>
-    </div>
-
-    <div class="checkbox-list" id="userCheckboxes">
-        <!-- Checkboxes will be populated here -->
-    </div>
-
-    <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
-    <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
+<div class="filter-switcher">
+    <button id="userFilterBtn" class="active" onclick="switchToFilter('user')">Пользователи</button>
+    <button id="groupFilterBtn" onclick="switchToFilter('group')">Группы</button>
 </div>
 
-<div class="group-filter">
-    <label for="groupSelect">Фильтр по группам:</label>
-    <div class="instructions">Выберите группы для фильтрации локаций</div>
-
-    <div class="select-all-container">
-        <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
-        <label for="selectAllGroups">Выбрать все группы</label>
+<div class="user-filter" id="userFilter">
+    <div class="filter-header" onclick="toggleUserFilter()">
+        <div class="filter-title">Фильтр по пользователям</div>
+        <button class="collapse-toggle" id="userFilterToggle">▼</button>
     </div>
 
-    <div class="checkbox-list" id="groupCheckboxes">
-        <!-- Group checkboxes will be populated here -->
+    <div class="filter-content" id="userFilterContent">
+        <div class="instructions">Выберите пользователей для фильтрации локаций</div>
+
+        <div class="select-all-container">
+            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+            <label for="selectAll">Выбрать всех</label>
+        </div>
+
+        <div class="checkbox-list" id="userCheckboxes">
+            <!-- Checkboxes will be populated here -->
+        </div>
+
+        <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
+        <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
+    </div>
+</div>
+
+<div class="group-filter" id="groupFilter" style="display: none;">
+    <div class="filter-header" onclick="toggleGroupFilter()">
+        <div class="filter-title">Фильтр по группам</div>
+        <button class="collapse-toggle" id="groupFilterToggle">▼</button>
     </div>
 
-    <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
-    <button class="clear-filter" onclick="clearGroupFilter()">Очистить фильтр</button>
+    <div class="filter-content" id="groupFilterContent">
+        <div class="instructions">Выберите группы для фильтрации локаций</div>
+
+        <div class="select-all-container">
+            <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
+            <label for="selectAllGroups">Выбрать все группы</label>
+        </div>
+
+        <div class="checkbox-list" id="groupCheckboxes">
+            <!-- Group checkboxes will be populated here -->
+        </div>
+
+        <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
+        <button class="clear-filter" onclick="clearGroupFilter()">Очистить фильтр</button>
+    </div>
 </div>
 <div id="map"></div>
 
@@ -471,7 +683,7 @@
       }
 
       // Стартуем со светлой темы
-      setTheme(3);
+      setTheme(2);
 
       // Кнопка переключения циклом: light → dark → hot → light ...
       function toggleTheme() {
@@ -846,10 +1058,80 @@
       window.clearFilter = clearFilter;
       window.updateSelectionCounter = updateSelectionCounter;
       window.toggleSelectAll = toggleSelectAll;
-      window.filterByGroup = filterByGroup; // Add this line
-      window.clearGroupFilter = clearGroupFilter; // Add this line
-      window.updateGroupSelectionCounter = updateGroupSelectionCounter; // Add this line
-      window.toggleSelectAllGroups = toggleSelectAllGroups; // Add this line
+      window.filterByGroup = filterByGroup;
+      window.clearGroupFilter = clearGroupFilter;
+      window.updateGroupSelectionCounter = updateGroupSelectionCounter;
+      window.toggleSelectAllGroups = toggleSelectAllGroups;
+      window.toggleUserFilter = toggleUserFilter;
+      window.toggleGroupFilter = toggleGroupFilter;
+      window.switchToFilter = switchToFilter;
+
+      // Toggle user filter collapse/expand
+      function toggleUserFilter() {
+        const userFilter = document.getElementById('userFilter');
+        const userFilterToggle = document.getElementById('userFilterToggle');
+
+        if (userFilter.classList.contains('collapsed')) {
+          userFilter.classList.remove('collapsed');
+          userFilterToggle.textContent = '▼';
+        } else {
+          userFilter.classList.add('collapsed');
+          userFilterToggle.textContent = '▲';
+        }
+      }
+
+      // Toggle group filter collapse/expand
+      function toggleGroupFilter() {
+        const groupFilter = document.getElementById('groupFilter');
+        const groupFilterToggle = document.getElementById('groupFilterToggle');
+
+        if (groupFilter.classList.contains('collapsed')) {
+          groupFilter.classList.remove('collapsed');
+          groupFilterToggle.textContent = '▼';
+        } else {
+          groupFilter.classList.add('collapsed');
+          groupFilterToggle.textContent = '▲';
+        }
+      }
+
+      // Switch between user and group filters
+      function switchToFilter(filterType) {
+        const userFilter = document.getElementById('userFilter');
+        const groupFilter = document.getElementById('groupFilter');
+        const userFilterBtn = document.getElementById('userFilterBtn');
+        const groupFilterBtn = document.getElementById('groupFilterBtn');
+
+        if (filterType === 'user') {
+          userFilter.style.display = 'block';
+          groupFilter.style.display = 'none';
+          userFilterBtn.classList.add('active');
+          groupFilterBtn.classList.remove('active');
+        } else {
+          userFilter.style.display = 'none';
+          groupFilter.style.display = 'block';
+          userFilterBtn.classList.remove('active');
+          groupFilterBtn.classList.add('active');
+        }
+      }
+
+      // Auto-collapse filters on mobile devices
+      function checkMobileAndCollapse() {
+        if (window.innerWidth <= 768) {
+          // Auto-collapse filters on mobile for better UX
+          const userFilter = document.getElementById('userFilter');
+          const groupFilter = document.getElementById('groupFilter');
+
+          if (!userFilter.classList.contains('collapsed')) {
+            userFilter.classList.add('collapsed');
+            document.getElementById('userFilterToggle').textContent = '▲';
+          }
+
+          if (!groupFilter.classList.contains('collapsed')) {
+            groupFilter.classList.add('collapsed');
+            document.getElementById('groupFilterToggle').textContent = '▲';
+          }
+        }
+      }
 
       // Геолокация пользователя
       map.locate({ setView: true, maxZoom: 15 });
@@ -879,8 +1161,16 @@
         await loadGroups(); // Load groups for the group filter
         await loadMapData();
 
+        // Check mobile and auto-collapse filters if needed
+        checkMobileAndCollapse();
+
         //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
         //addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
+      });
+
+      // Handle window resize for responsive behavior
+      window.addEventListener('resize', () => {
+        checkMobileAndCollapse();
       });
 
       function addTestPoint(coords, username, imgUrl, description) {
