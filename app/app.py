@@ -323,9 +323,9 @@ def add_user():
                 {"training_stage": new_user.training_stage},
                 200,
             )
-    except IntegrityError as e:
-        session.rollback()
-        return error_response("Ошибка при создании пользователя.", 500, str(e))
+        except IntegrityError as e:
+            session.rollback()
+            return error_response("Ошибка при создании пользователя.", 500, str(e))
 
 
 def add_user_to_global_group(user_id):
@@ -734,43 +734,43 @@ def all_map_data():
                 # Build base query
                 query = session.query(Location)
 
-            # Apply user filter
-            if user_ids:
-                user_id_list = [int(uid) for uid in user_ids]
-                query = query.join(User).filter(
-                    User.telegram_id.in_(user_id_list))
-
-            # Apply group filter
-            if group_ids:
-                group_id_list = [int(gid) for gid in group_ids]
+                # Apply user filter
                 if user_ids:
-                    # If both user and group filters are active, we need to handle this carefully
-                    # For now, we'll prioritize user filter over group filter
-                    pass
-                else:
-                    # Get users from specified groups
-                    group_users = session.query(UserGroup.user_id).filter(
-                        UserGroup.group_id.in_(group_id_list)
-                    ).all()
-                    group_user_ids = [ug.user_id for ug in group_users]
+                    user_id_list = [int(uid) for uid in user_ids]
                     query = query.join(User).filter(
-                        User.id.in_(group_user_ids))
+                        User.telegram_id.in_(user_id_list))
 
-            # Apply tag filter
-            if tag_ids:
-                tag_id_list = [int(tid) for tid in tag_ids]
-                query = query.join(LocationTag).filter(
-                    LocationTag.tag_id.in_(tag_id_list))
+                # Apply group filter
+                if group_ids:
+                    group_id_list = [int(gid) for gid in group_ids]
+                    if user_ids:
+                        # If both user and group filters are active, we need to handle this carefully
+                        # For now, we'll prioritize user filter over group filter
+                        pass
+                    else:
+                        # Get users from specified groups
+                        group_users = session.query(UserGroup.user_id).filter(
+                            UserGroup.group_id.in_(group_id_list)
+                        ).all()
+                        group_user_ids = [ug.user_id for ug in group_users]
+                        query = query.join(User).filter(
+                            User.id.in_(group_user_ids))
 
-            locations = query.all()
+                # Apply tag filter
+                if tag_ids:
+                    tag_id_list = [int(tid) for tid in tag_ids]
+                    query = query.join(LocationTag).filter(
+                        LocationTag.tag_id.in_(tag_id_list))
 
-        except (ValueError, TypeError) as e:
-            # If there's an error parsing IDs, return all locations
-            print(f"Error parsing filter IDs: {e}")
+                locations = query.all()
+
+            except (ValueError, TypeError) as e:
+                # If there's an error parsing IDs, return all locations
+                print(f"Error parsing filter IDs: {e}")
+                locations = session.query(Location).all()
+        else:
+            # Get all locations
             locations = session.query(Location).all()
-    else:
-        # Get all locations
-        locations = session.query(Location).all()
 
     result = []
     # TODO
