@@ -510,6 +510,7 @@ def add_location():
     latitude = data.get("latitude")
     longitude = data.get("longitude")
     description = data.get("description")
+    tag_ids = data.get("tag_ids", [])  # Новое поле для тегов
 
     if not all([telegram_id, latitude, longitude, description]):
         return error_response("Отсутствуют обязательные поля")
@@ -532,9 +533,26 @@ def add_location():
             user_id=user.id,
         )
         db.session.add(new_location)
+        db.session.flush()  # Получаем ID локации
+        
+        # Добавляем теги к локации
+        if tag_ids:
+            for tag_id in tag_ids:
+                # Проверяем, существует ли тег
+                tag = Tag.query.get(tag_id)
+                if tag:
+                    location_tag = LocationTag(
+                        location_id=new_location.id,
+                        tag_id=tag_id
+                    )
+                    db.session.add(location_tag)
+        
         db.session.commit()
+        
+        # Получаем обновленную локацию с тегами
+        location_with_tags = Location.query.get(new_location.id)
         return success_response(
-            "Локация добавлена", location_schema.dump(new_location), 201
+            "Локация добавлена", location_schema.dump(location_with_tags), 201
         )
     except Exception as e:
         db.session.rollback()

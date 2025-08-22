@@ -6,6 +6,7 @@ from telebot.handler_backends import State, StatesGroup
 class AddLocationState(StatesGroup):
     description = State()
     location = State()
+    tags = State()
 
 
 class AddGroupState(StatesGroup):

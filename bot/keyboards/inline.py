@@ -160,3 +160,50 @@ def delete_group_button(group_id: str):
         InlineKeyboardButton("Удалить группу", callback_data=f"delete_group_{group_id}")
     )
     return markup
+
+
+def tag_selection_keyboard(selected_tags=None, all_tags=None):
+    """Клавиатура для выбора тегов"""
+    if selected_tags is None:
+        selected_tags = []
+    if all_tags is None:
+        all_tags = []
+    
+    markup = InlineKeyboardMarkup(row_width=2)
+    
+    # Добавляем кнопки для каждого тега
+    for tag in all_tags:
+        tag_id = tag['id']
+        tag_name = tag['name']
+        tag_color = tag.get('color', '#666666')
+        
+        # Определяем, выбран ли тег
+        is_selected = tag_id in selected_tags
+        button_text = f"{'✅' if is_selected else '⬜'} {tag_name}"
+        
+        # Создаем callback_data для переключения тега
+        callback_data = f"toggle_tag_{tag_id}"
+        
+        markup.add(InlineKeyboardButton(button_text, callback_data=callback_data))
+    
+    # Кнопки управления
+    markup.add(
+        InlineKeyboardButton("✅ Готово", callback_data="tags_done"),
+        InlineKeyboardButton("❌ Пропустить", callback_data="tags_skip")
+    )
+    
+    return markup
+
+
+def tag_management_keyboard():
+    """Клавиатура для управления тегами"""
+    markup = InlineKeyboardMarkup(row_width=2)
+    
+    markup.add(
+        InlineKeyboardButton("➕ Добавить тег", callback_data="add_tag"),
+        InlineKeyboardButton("🏷️ Мои теги", callback_data="list_tags")
+    )
+    
+    markup.add(InlineKeyboardButton("🔙 Назад", callback_data="back_to_main"))
+    
+    return markup

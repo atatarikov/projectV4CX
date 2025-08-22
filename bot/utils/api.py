@@ -216,3 +216,18 @@ def get_or_create_user(tg_user: User) -> Tuple[Optional[int], Optional[str]]:
 #     name = user.first_name or "Аноним"
 
 #     bot.answer_callback_query(call.id, f"Привет, {name} (@{username})!")
+
+
+def get_all_tags():
+    """Получить все доступные теги"""
+    return api_get("tags")
+
+
+def add_location_with_tags(location_data):
+    """Добавить локацию с тегами"""
+    return api_post("location/add", location_data)
+
+
+def update_location_tags(location_id, tags_data):
+    """Обновить теги для локации"""
+    return api_post(f"location/{location_id}/tags", tags_data)
