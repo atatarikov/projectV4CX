@@ -57,7 +57,7 @@ def register_handlers(bot: TeleBot):
             reply_markup=location_action_keyboard(),
         )
 
-        @bot.callback_query_handler(func=lambda call: call.data == "list_locations")
+    @bot.callback_query_handler(func=lambda call: call.data == "list_locations")
     def list_user_locations(call: CallbackQuery):
         bot.answer_callback_query(call.id)
 
@@ -92,9 +92,7 @@ def register_handlers(bot: TeleBot):
             call.message.chat.id, "Что ты хочешь сделать дальше?", reply_markup=add_another_location(call.from_user)
         )
 
-        @bot.callback_query_handler(
-            func=lambda call: call.data.startswith("delete_location_")
-        )
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("delete_location_"))
     def delete_location(call: CallbackQuery):
         bot.answer_callback_query(call.id)
 
