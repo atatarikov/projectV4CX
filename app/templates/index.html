@@ -107,8 +107,8 @@
         /* Avatar styling in map markers */
         .custom-icon img {
           border-radius: 50%;
-          border: 2px solid #ffffff;
-          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
           width: 100%;
           height: 100%;
           object-fit: cover;
@@ -2949,9 +2949,9 @@
             const avatarIcon = L.divIcon({
                 className: 'custom-icon',
                 html: `<img src="${finalAvatarUrl}" alt="${loc.name || 'user'}">`,
-                iconSize: [50, 50],
-                iconAnchor: [25, 50],
-                popupAnchor: [0, -50]
+                iconSize: [36, 36],
+                iconAnchor: [18, 36],
+                popupAnchor: [0, -36]
             });
 
             const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon });
@@ -3791,9 +3791,9 @@
             className: 'custom-icon',
             html: `<img src="${imgUrl}" alt="${username}"
                       onerror="this.onerror=null;this.src='https://i.pravatar.cc/80?u=fallback'">`,
-            iconSize: [50, 50],
-            iconAnchor: [25, 50],
-            popupAnchor: [0, -50]
+            iconSize: [36, 36],
+            iconAnchor: [18, 36],
+            popupAnchor: [0, -36]
           });
           marker = L.marker(coords, { icon: testIcon, title: username });
           markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
