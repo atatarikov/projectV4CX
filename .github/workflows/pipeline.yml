@@ -3,8 +3,8 @@ name: "CI/CD Pipeline"
 on:
   push:
     branches:
-      - 'main'
-      - 'release/**'
+      - "main"
+      - "release/**"
 
 concurrency:
   group: cicd-pipeline-${{ github.workflow }}-${{ github.event.pull_request.number || github.event.pull_request.head.ref || github.ref }}
@@ -25,13 +25,13 @@ jobs:
     outputs:
       safe_version: ${{ steps.set_version.outputs.safe_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: github.event_name == 'pull_request'
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: github.event_name == 'push'
         with:
           fetch-depth: 0
@@ -122,25 +122,25 @@ jobs:
       - name: Deploy
         run: |
           echo "Deploy people circles"
-          
+
           APP_VERSION="${{ needs.build.outputs.safe_version }}"
           BOT_VERSION="${{ needs.build.outputs.safe_version }}"
           CADDY_VERSION="latest"
-          
+
           CF_API_TOKEN="${{ secrets.CF_API_TOKEN }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
 
           APP_HOME=${4:-/home/asharov/people_circles/v2}
-          
+
           export APP_VERSION
           export BOT_VERSION
           export CADDY_VERSION
           export CF_API_TOKEN
           export BOT_TOKEN
           export APP_HOME
-          
+
           rm -f ${APP_HOME}/caddy/Caddyfile
           cp ./infra/Caddyfile ${APP_HOME}/caddy/Caddyfile
-          
+
           docker compose -f ./infra/docker-compose.yml up -d --remove-orphans --no-build
           docker compose -f ./infra/docker-compose.yml ps
