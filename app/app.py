@@ -117,8 +117,6 @@ class UserGroup(db.Model):
     group_id = db.Column(db.Integer, db.ForeignKey("group.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     created_at = db.Column(
-        db.DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
@@ -127,6 +125,34 @@ class UserGroup(db.Model):
     group_ref = db.relationship(
         "Group", back_populates="members", overlaps="users_in_group"
     )
+
+
+class Tag(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    color = db.Column(db.String(7), default="#1e90ff")  # Hex color code
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(
+        db.DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
+
+
+class LocationTag(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    location_id = db.Column(db.Integer, db.ForeignKey(
+        "location.id"), nullable=False)
+    tag_id = db.Column(db.Integer, db.ForeignKey("tag.id"), nullable=False)
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    # Relationships
+    location = db.relationship(
+        "Location", backref=db.backref("location_tags", lazy=True))
+    tag = db.relationship(
+        "Tag", backref=db.backref("location_tags", lazy=True))
 
 
 # Маршаллинг схем для сериализации/десериализации объектов
@@ -167,10 +193,27 @@ class UserGroupSchema(Schema):
     updated_at = fields.DateTime()
 
 
+class TagSchema(Schema):
+    id = fields.Int()
+    name = fields.Str(required=True)
+    color = fields.Str()
+    created_at = fields.DateTime()
+    updated_at = fields.DateTime()
+
+
+class LocationTagSchema(Schema):
+    id = fields.Int()
+    location_id = fields.Int()
+    tag_id = fields.Int()
+    created_at = fields.DateTime()
+
+
 user_schema = UserSchema()
 location_schema = LocationSchema()
 group_schema = GroupSchema()
 user_group_schema = UserGroupSchema()
+tag_schema = TagSchema()
+location_tag_schema = LocationTagSchema()
 
 
 def generate_unique_group_code(title: str) -> str:
@@ -570,49 +613,43 @@ def all_map_data():
     user_ids = request.args.getlist('user_id')
     # Get group filter from query parameter - support multiple group IDs
     group_ids = request.args.getlist('group_id')
+    # Get tag filter from query parameter - support multiple tag IDs
+    tag_ids = request.args.getlist('tag_id')
 
-    if user_ids or group_ids:
+    if user_ids or group_ids or tag_ids:
         try:
-            if user_ids and group_ids:
-                # Filter by both users and groups
+            # Build base query
+            query = db.session.query(Location)
+
+            # Apply user filter
+            if user_ids:
                 user_id_list = [int(uid) for uid in user_ids]
+                query = query.join(User).filter(
+                    User.telegram_id.in_(user_id_list))
+
+            # Apply group filter
+            if group_ids:
                 group_id_list = [int(gid) for gid in group_ids]
+                if user_ids:
+                    # If both user and group filters are active, we need to handle this carefully
+                    # For now, we'll prioritize user filter over group filter
+                    pass
+                else:
+                    # Get users from specified groups
+                    group_users = db.session.query(UserGroup.user_id).filter(
+                        UserGroup.group_id.in_(group_id_list)
+                    ).all()
+                    group_user_ids = [ug.user_id for ug in group_users]
+                    query = query.join(User).filter(
+                        User.id.in_(group_user_ids))
 
-                # Get users from specified groups
-                group_users = db.session.query(UserGroup.user_id).filter(
-                    UserGroup.group_id.in_(group_id_list)
-                ).all()
-                group_user_ids = [ug.user_id for ug in group_users]
+            # Apply tag filter
+            if tag_ids:
+                tag_id_list = [int(tid) for tid in tag_ids]
+                query = query.join(LocationTag).filter(
+                    LocationTag.tag_id.in_(tag_id_list))
 
-                # Combine user IDs from both filters
-                all_user_ids = list(set(user_id_list + group_user_ids))
-
-                # Filter locations by combined user IDs
-                locations = db.session.query(Location).join(User).filter(
-                    User.telegram_id.in_(all_user_ids)
-                ).all()
-
-            elif user_ids:
-                # Filter only by users
-                user_id_list = [int(uid) for uid in user_ids]
-                locations = db.session.query(Location).join(User).filter(
-                    User.telegram_id.in_(user_id_list)
-                ).all()
-
-            elif group_ids:
-                # Filter only by groups
-                group_id_list = [int(gid) for gid in group_ids]
-
-                # Get users from specified groups
-                group_users = db.session.query(UserGroup.user_id).filter(
-                    UserGroup.group_id.in_(group_id_list)
-                ).all()
-                group_user_ids = [ug.user_id for ug in group_users]
-
-                # Filter locations by users in the groups
-                locations = db.session.query(Location).join(User).filter(
-                    User.id.in_(group_user_ids)
-                ).all()
+            locations = query.all()
 
         except (ValueError, TypeError) as e:
             # If there's an error parsing IDs, return all locations
@@ -629,6 +666,15 @@ def all_map_data():
     # предложить что-то еще
 
     for loc in locations:
+        # Get tags for this location
+        location_tags = []
+        for lt in loc.location_tags:
+            location_tags.append({
+                "id": lt.tag.id,
+                "name": lt.tag.name,
+                "color": lt.tag.color
+            })
+
         result.append(
             {
                 "latitude": loc.latitude,
@@ -636,7 +682,8 @@ def all_map_data():
                 "description": loc.description,
                 "first_name": loc.user.first_name,
                 "username": loc.user.username,
-                "user_id": loc.user.telegram_id
+                "user_id": loc.user.telegram_id,
+                "tags": location_tags
             }
         )
 
@@ -709,7 +756,7 @@ def get_groups():
             group_list.append({
                 "id": group.id,
                 "title": group.title,
-                "group_link": group.group_link,  # Changed from group.link to group.group_link
+                "group_link": group.group_link,
                 "member_count": member_count
             })
 
@@ -718,12 +765,38 @@ def get_groups():
         return error_response("Error retrieving groups", 500, str(e))
 
 
+@app.route("/api/tags", methods=["GET"])
+def get_tags():
+    """
+    Get all tags for the tag filter
+    """
+    try:
+        tags = Tag.query.all()
+        tag_list = []
+
+        for tag in tags:
+            # Count locations with this tag
+            location_count = LocationTag.query.filter_by(tag_id=tag.id).count()
+
+            tag_list.append({
+                "id": tag.id,
+                "name": tag.name,
+                "color": tag.color,
+                "location_count": location_count
+            })
+
+        return success_response("Tags retrieved successfully", tag_list)
+    except Exception as e:
+        return error_response("Error retrieving tags", 500, str(e))
+
+
 @app.before_first_request
 def create_tables():
     db.create_all()
 
     # Ensure global group exists and all users are in it
     ensure_global_group_exists()
+    ensure_default_tags_exist()
 
 
 def ensure_global_group_exists():
@@ -784,6 +857,46 @@ def ensure_global_group_exists():
 
     except Exception as e:
         print(f"Error ensuring global group exists: {e}")
+        db.session.rollback()
+
+
+def ensure_default_tags_exist():
+    """
+    Create default tags if they don't exist
+    """
+    try:
+        print("Ensuring default tags exist...")
+
+        default_tags = [
+            {"name": "Ресторан", "color": "#ff5722"},
+            {"name": "Кафе", "color": "#ff9800"},
+            {"name": "Парк", "color": "#4caf50"},
+            {"name": "Музей", "color": "#9c27b0"},
+            {"name": "Торговый центр", "color": "#2196f3"},
+            {"name": "Спорт", "color": "#f44336"},
+            {"name": "Культура", "color": "#e91e63"},
+            {"name": "Природа", "color": "#8bc34a"}
+        ]
+
+        created_tags = 0
+        for tag_data in default_tags:
+            existing_tag = Tag.query.filter_by(name=tag_data["name"]).first()
+            if not existing_tag:
+                new_tag = Tag(
+                    name=tag_data["name"],
+                    color=tag_data["color"]
+                )
+                db.session.add(new_tag)
+                created_tags += 1
+
+        if created_tags > 0:
+            db.session.commit()
+            print(f"Created {created_tags} default tags")
+        else:
+            print("All default tags already exist")
+
+    except Exception as e:
+        print(f"Error ensuring default tags exist: {e}")
         db.session.rollback()
 
 

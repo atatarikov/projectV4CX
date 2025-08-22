@@ -152,6 +152,24 @@
             line-height: 1.4;          /* Improve line height for readability */
         }
 
+        .popup-tags {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .popup-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
         .theme-toggle {
           position: absolute;
           top: 10px;
@@ -450,6 +468,154 @@
           background: #f57c00;
         }
 
+        .tag-filter {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 10px 15px;
+          border-radius: 8px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 0 5px rgba(0,0,0,0.3);
+          min-width: 250px;
+          max-height: 80vh;
+          overflow-y: auto;
+          transition: all 0.3s ease;
+          margin-top: 130px;
+        }
+
+        .tag-filter.collapsed {
+          max-height: 50px;
+          overflow: hidden;
+        }
+
+        .tag-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 10px;
+        }
+
+        .tag-filter .filter-header .filter-title {
+          font-weight: bold;
+          color: #333;
+          margin: 0;
+        }
+
+        .tag-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+        }
+
+        .tag-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+        }
+
+        .tag-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .tag-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .tag-filter.collapsed .filter-content {
+          opacity: 0;
+        }
+
+        .tag-filter .instructions {
+          font-size: 11px;
+          color: #888;
+          margin-bottom: 8px;
+          font-style: italic;
+        }
+
+        .tag-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 5px;
+          text-align: center;
+        }
+
+        .tag-filter .checkbox-list {
+          max-height: 300px;
+          overflow-y: auto;
+          border: 1px solid #ddd;
+          border-radius: 4px;
+          padding: 8px;
+          background: #f9f9f9;
+        }
+
+        .tag-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 4px 0;
+          padding: 4px;
+          border-radius: 4px;
+          transition: background-color 0.2s;
+        }
+
+        .tag-filter .checkbox-item:hover {
+          background-color: #e3f2fd;
+        }
+
+        .tag-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 8px;
+          cursor: pointer;
+        }
+
+        .tag-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .tag-filter .tag-color {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 0 2px rgba(0,0,0,0.3);
+        }
+
+        .tag-filter .select-all-container {
+          border-bottom: 1px solid #ddd;
+          padding-bottom: 8px;
+          margin-bottom: 8px;
+        }
+
+        .tag-filter .select-all-container label {
+          font-weight: bold;
+          color: #333;
+        }
+
+        .tag-filter .clear-filter {
+          margin-top: 8px;
+          padding: 5px 10px;
+          background: #9c27b0;
+          color: white;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+          width: 100%;
+        }
+
+        .tag-filter .clear-filter:hover {
+          background: #7b1fa2;
+        }
+
         .filter-switcher {
           position: absolute;
           top: 10px;
@@ -495,6 +661,10 @@
         }
 
         .filter-switcher ~ .group-filter {
+          top: 60px;
+        }
+
+        .filter-switcher ~ .tag-filter {
           top: 60px;
         }
 
@@ -563,6 +733,7 @@
 <div class="filter-switcher">
     <button id="userFilterBtn" class="active" onclick="switchToFilter('user')">Пользователи</button>
     <button id="groupFilterBtn" onclick="switchToFilter('group')">Группы</button>
+    <button id="tagFilterBtn" onclick="switchToFilter('tag')">Теги</button>
 </div>
 
 <div class="user-filter" id="userFilter">
@@ -610,6 +781,29 @@
         <button class="clear-filter" onclick="clearGroupFilter()">Очистить фильтр</button>
     </div>
 </div>
+
+<div class="tag-filter" id="tagFilter" style="display: none;">
+    <div class="filter-header" onclick="toggleTagFilter()">
+        <div class="filter-title">Фильтр по тегам</div>
+        <button class="collapse-toggle" id="tagFilterToggle">▼</button>
+    </div>
+
+    <div class="filter-content" id="tagFilterContent">
+        <div class="instructions">Выберите теги для фильтрации локаций</div>
+
+        <div class="select-all-container">
+            <input type="checkbox" id="selectAllTags" onchange="toggleSelectAllTags()">
+            <label for="selectAllTags">Выбрать все теги</label>
+        </div>
+
+        <div class="checkbox-list" id="tagCheckboxes">
+            <!-- Tag checkboxes will be populated here -->
+        </div>
+
+        <div class="selection-counter" id="tagSelectionCounter">Выбрано: 0 тегов</div>
+        <button class="clear-filter" onclick="clearTagFilter()">Очистить фильтр</button>
+    </div>
+</div>
 <div id="map"></div>
 
 <!-- Yandex.Metrika counter -->
@@ -645,6 +839,7 @@
       let currentMarkers = []; // Store current markers for easy removal
       let allUsers = []; // Store all users for the filter
       let allGroups = []; // Store all groups for the filter
+      let allTags = []; // Store all tags for the filter
 
       // Инициализация карты
       map = L.map('map').setView([55.7558, 37.6173], 13);
@@ -735,17 +930,35 @@
       }
 
       // Загрузка точек
-      async function loadMapData(userIds = null) {
+      async function loadMapData(userIds = null, groupIds = null, tagIds = null) {
         try {
           // Clear existing markers
           clearMarkers();
 
-          // Build URL with filter if specified
+          // Build URL with filters if specified
           let url = '/api/all-map-data';
+          let queryParams = [];
+
           if (userIds && userIds.length > 0) {
             // Add multiple user IDs as query parameters
-            const queryParams = userIds.map(id => `user_id=${id}`).join('&');
-            url += `?${queryParams}`;
+            const userParams = userIds.map(id => `user_id=${id}`);
+            queryParams = queryParams.concat(userParams);
+          }
+
+          if (groupIds && groupIds.length > 0) {
+            // Add multiple group IDs as query parameters
+            const groupParams = groupIds.map(id => `group_id=${id}`);
+            queryParams = queryParams.concat(groupParams);
+          }
+
+          if (tagIds && tagIds.length > 0) {
+            // Add multiple tag IDs as query parameters
+            const tagParams = tagIds.map(id => `tag_id=${id}`);
+            queryParams = queryParams.concat(tagParams);
+          }
+
+          if (queryParams.length > 0) {
+            url += `?${queryParams.join('&')}`;
           }
 
           const response = await fetch(url);
@@ -782,6 +995,16 @@
             const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
             currentMarkers.push(marker); // Store marker for later removal
 
+            // Create popup with tags
+            let tagsHtml = '';
+            if (loc.tags && loc.tags.length > 0) {
+              tagsHtml = '<div class="popup-tags">';
+              loc.tags.forEach(tag => {
+                tagsHtml += `<span class="popup-tag" style="background-color: ${tag.color}">${tag.name}</span>`;
+              });
+              tagsHtml += '</div>';
+            }
+
             const popup = `
                 <div class="popup-header">
                     <img class="popup-avatar" src="${finalAvatarUrl}" alt="avatar" />
@@ -795,6 +1018,7 @@
                 <div class="popup-description">
                     ${loc.description}
                 </div>
+                ${tagsHtml}
             `;
             marker.bindPopup(popup);
           }
@@ -831,6 +1055,21 @@
           }
         } catch (e) {
           console.log('Error loading groups:', e);
+        }
+      }
+
+      // Load tags for the tag filter
+      async function loadTags() {
+        try {
+          const response = await fetch('/api/tags');
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            allTags = data.data;
+            populateTagFilter();
+          }
+        } catch (e) {
+          console.log('Error loading tags:', e);
         }
       }
 
@@ -886,6 +1125,39 @@
         });
       }
 
+      // Populate the tag filter with checkboxes
+      function populateTagFilter() {
+        const container = document.getElementById('tagCheckboxes');
+        container.innerHTML = '';
+
+        // Add checkbox for each tag
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = filterByTag;
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_${tag.id}`;
+
+          // Create tag color indicator
+          const tagColor = document.createElement('div');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color;
+
+          label.appendChild(tagColor);
+          label.appendChild(document.createTextNode(`${tag.name} (${tag.location_count} локаций)`));
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
       // Toggle select all users
       function toggleSelectAll() {
         const selectAllCheckbox = document.getElementById('selectAll');
@@ -910,6 +1182,18 @@
         filterByGroup();
       }
 
+      // Toggle select all tags
+      function toggleSelectAllTags() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllTagsCheckbox.checked;
+        });
+
+        filterByTag();
+      }
+
       // Filter map by user
       function filterByUser() {
         const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
@@ -921,10 +1205,17 @@
         // Update select all checkbox state
         updateSelectAllState();
 
-        if (selectedUserIds.length === 0) {
-          loadMapData(); // Load all locations if no users are selected
+        // Get other active filters
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          loadMapData(); // Load all locations if no filters are active
         } else {
-          loadMapData(selectedUserIds);
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
         }
       }
 
@@ -939,13 +1230,42 @@
         // Update select all checkbox state
         updateSelectAllGroupsState();
 
-        if (selectedGroupIds.length === 0) {
-          loadMapData(); // Load all locations if no groups are selected
+        // Get other active filters
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          loadMapData(); // Load all locations if no filters are active
         } else {
-          // This part needs to be implemented to filter by group
-          // For now, it will load all locations, as the backend doesn't support group filtering yet.
-          // When backend supports it, this function will be updated.
-          loadMapData();
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
+        }
+      }
+
+      // Filter map by tag
+      function filterByTag() {
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        // Update selection counter
+        updateTagSelectionCounter(selectedTagIds.length);
+
+        // Update select all checkbox state
+        updateSelectAllTagsState();
+
+        // Get other active filters
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          loadMapData(); // Load all locations if no filters are active
+        } else {
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
         }
       }
 
@@ -985,6 +1305,24 @@
         }
       }
 
+      // Update select all tags state
+      function updateSelectAllTagsState() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllTagsCheckbox.indeterminate = false;
+          selectAllTagsCheckbox.checked = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllTagsCheckbox.indeterminate = false;
+          selectAllTagsCheckbox.checked = true;
+        } else {
+          selectAllTagsCheckbox.indeterminate = true;
+          selectAllTagsCheckbox.checked = false;
+        }
+      }
+
       // Update the selection counter display
       function updateSelectionCounter(count) {
         const counter = document.getElementById('selectionCounter');
@@ -1010,6 +1348,20 @@
           counter.textContent = `Выбрано: ${count} групп`;
         } else {
           counter.textContent = `Выбрано: ${count} групп`;
+        }
+      }
+
+      // Update the tag selection counter display
+      function updateTagSelectionCounter(count) {
+        const counter = document.getElementById('tagSelectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 тегов';
+        } else if (count === 1) {
+          counter.textContent = 'Выбрана: 1 тег';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} тегов`;
+        } else {
+          counter.textContent = `Выбрано: ${count} тегов`;
         }
       }
 
@@ -1045,6 +1397,22 @@
         loadMapData(); // This will now load all locations
       }
 
+      // Clear tag filter and show all locations
+      function clearTagFilter() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+
+        // Clear all checkboxes
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllTagsCheckbox.checked = false;
+        selectAllTagsCheckbox.indeterminate = false;
+
+        updateTagSelectionCounter(0);
+        loadMapData(); // This will now load all locations
+      }
+
       // Clear all markers from the map
       function clearMarkers() {
         currentMarkers.forEach(marker => {
@@ -1065,6 +1433,10 @@
       window.toggleUserFilter = toggleUserFilter;
       window.toggleGroupFilter = toggleGroupFilter;
       window.switchToFilter = switchToFilter;
+      window.filterByTag = filterByTag;
+      window.clearTagFilter = clearTagFilter;
+      window.updateTagSelectionCounter = updateTagSelectionCounter;
+      window.toggleSelectAllTags = toggleSelectAllTags;
 
       // Toggle user filter collapse/expand
       function toggleUserFilter() {
@@ -1094,23 +1466,50 @@
         }
       }
 
+      // Toggle tag filter collapse/expand
+      function toggleTagFilter() {
+        const tagFilter = document.getElementById('tagFilter');
+        const tagFilterToggle = document.getElementById('tagFilterToggle');
+
+        if (tagFilter.classList.contains('collapsed')) {
+          tagFilter.classList.remove('collapsed');
+          tagFilterToggle.textContent = '▼';
+        } else {
+          tagFilter.classList.add('collapsed');
+          tagFilterToggle.textContent = '▲';
+        }
+      }
+
       // Switch between user and group filters
       function switchToFilter(filterType) {
         const userFilter = document.getElementById('userFilter');
         const groupFilter = document.getElementById('groupFilter');
+        const tagFilter = document.getElementById('tagFilter');
         const userFilterBtn = document.getElementById('userFilterBtn');
         const groupFilterBtn = document.getElementById('groupFilterBtn');
+        const tagFilterBtn = document.getElementById('tagFilterBtn');
 
         if (filterType === 'user') {
           userFilter.style.display = 'block';
           groupFilter.style.display = 'none';
+          tagFilter.style.display = 'none';
           userFilterBtn.classList.add('active');
           groupFilterBtn.classList.remove('active');
-        } else {
+          tagFilterBtn.classList.remove('active');
+        } else if (filterType === 'group') {
           userFilter.style.display = 'none';
           groupFilter.style.display = 'block';
+          tagFilter.style.display = 'none';
           userFilterBtn.classList.remove('active');
           groupFilterBtn.classList.add('active');
+          tagFilterBtn.classList.remove('active');
+        } else if (filterType === 'tag') {
+          userFilter.style.display = 'none';
+          groupFilter.style.display = 'none';
+          tagFilter.style.display = 'block';
+          userFilterBtn.classList.remove('active');
+          groupFilterBtn.classList.remove('active');
+          tagFilterBtn.classList.add('active');
         }
       }
 
@@ -1120,6 +1519,7 @@
           // Auto-collapse filters on mobile for better UX
           const userFilter = document.getElementById('userFilter');
           const groupFilter = document.getElementById('groupFilter');
+          const tagFilter = document.getElementById('tagFilter');
 
           if (!userFilter.classList.contains('collapsed')) {
             userFilter.classList.add('collapsed');
@@ -1129,6 +1529,11 @@
           if (!groupFilter.classList.contains('collapsed')) {
             groupFilter.classList.add('collapsed');
             document.getElementById('groupFilterToggle').textContent = '▲';
+          }
+
+          if (!tagFilter.classList.contains('collapsed')) {
+            tagFilter.classList.add('collapsed');
+            document.getElementById('tagFilterToggle').textContent = '▲';
           }
         }
       }
@@ -1159,6 +1564,7 @@
 
         await loadUsers(); // Load users for the filter dropdown
         await loadGroups(); // Load groups for the group filter
+        await loadTags(); // Load tags for the tag filter
         await loadMapData();
 
         // Check mobile and auto-collapse filters if needed
