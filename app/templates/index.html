@@ -108,8 +108,8 @@
         /* Avatar image styling */
         .popup-avatar {
           border-radius: 50%;
-          width: 60px;
-          height: 60px;
+          width: 50px;
+          height: 50px;
           border: 3px solid #ffffff;
           box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
         }
@@ -1883,8 +1883,8 @@
         }
 
         .mobile-view .popup-avatar {
-          width: 80px;
-          height: 80px;
+          width: 70px;
+          height: 70px;
           margin: 0 auto;
           border: 3px solid #ffffff;
           box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
@@ -2904,9 +2904,9 @@
 
       const DefaultIcon = L.icon({
         iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
-        iconSize: [36, 36],
-        iconAnchor: [18, 36],   // "остриё" у нижней точки
-        popupAnchor: [0, -30],
+        iconSize: [32, 32],
+        iconAnchor: [16, 32],   // "остриё" у нижней точки
+        popupAnchor: [0, -26],
         shadowUrl: null
       });
 
@@ -3255,9 +3255,9 @@
             const avatarIcon = L.divIcon({
                 className: 'custom-icon',
                 html: `<img src="${finalAvatarUrl}" alt="${loc.name || 'user'}">`,
-                iconSize: [36, 36],
-                iconAnchor: [18, 36],
-                popupAnchor: [0, -36]
+                iconSize: [32, 32],
+                iconAnchor: [16, 32],
+                popupAnchor: [0, -32]
             });
 
             const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon });
