@@ -114,6 +114,50 @@
           object-fit: cover;
         }
 
+        /* Marker cluster styling */
+        .marker-cluster-small {
+          background-color: rgba(181, 226, 140, 0.6);
+          border: 2px solid rgba(110, 200, 84, 0.6);
+        }
+        .marker-cluster-small div {
+          background-color: rgba(110, 200, 84, 0.6);
+        }
+
+        .marker-cluster-medium {
+          background-color: rgba(241, 211, 87, 0.6);
+          border: 2px solid rgba(240, 194, 74, 0.6);
+        }
+        .marker-cluster-medium div {
+          background-color: rgba(240, 194, 74, 0.6);
+        }
+
+        .marker-cluster-large {
+          background-color: rgba(253, 156, 115, 0.6);
+          border: 2px solid rgba(241, 128, 23, 0.6);
+        }
+        .marker-cluster-large div {
+          background-color: rgba(241, 128, 23, 0.6);
+        }
+
+        .marker-cluster {
+          background-clip: padding-box;
+          border-radius: 20px;
+        }
+        .marker-cluster div {
+          width: 30px;
+          height: 30px;
+          margin-left: 5px;
+          margin-top: 5px;
+          text-align: center;
+          border-radius: 15px;
+          font: 12px "Helvetica Neue", Arial, Helvetica, sans-serif;
+          color: white;
+          font-weight: bold;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
         .popup-username {
           font-size: 1.2em;
           font-weight: bold;
@@ -245,6 +289,26 @@
         }
 
         .side-panel .theme-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        .side-panel .cluster-toggle {
+          width: 100%;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+        }
+
+        .side-panel .cluster-toggle:hover {
           background: #e9ecef;
           border-color: #6c757d;
         }
@@ -1822,6 +1886,31 @@
             border: 2px solid #ffffff;
             box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
           }
+
+          /* Dark mode cluster styling */
+          .marker-cluster-small {
+            background-color: rgba(181, 226, 140, 0.8);
+            border: 2px solid rgba(110, 200, 84, 0.8);
+          }
+          .marker-cluster-small div {
+            background-color: rgba(110, 200, 84, 0.8);
+          }
+
+          .marker-cluster-medium {
+            background-color: rgba(241, 211, 87, 0.8);
+            border: 2px solid rgba(240, 194, 74, 0.8);
+          }
+          .marker-cluster-medium div {
+            background-color: rgba(240, 194, 74, 0.8);
+          }
+
+          .marker-cluster-large {
+            background-color: rgba(253, 156, 115, 0.8);
+            border: 2px solid rgba(241, 128, 23, 0.8);
+          }
+          .marker-cluster-large div {
+            background-color: rgba(241, 128, 23, 0.8);
+          }
         }
 
         /* Mobile styles for filters */
@@ -2464,6 +2553,13 @@
       <button class="theme-toggle" onclick="toggleTheme()">🌗 Тема: OSM (нажми, чтобы сменить)</button>
     </div>
 
+    <!-- Clustering Settings -->
+    <div class="panel-section">
+      <h4>📍 Группировка маркеров</h4>
+      <div class="filter-instructions">Настройки группировки близких точек на карте</div>
+      <button class="cluster-toggle" onclick="toggleClustering()">📍 Группировка: ВКЛ</button>
+    </div>
+
     <!-- Combined Filters -->
     <div class="panel-section">
       <h4>🔗 Комбинированные фильтры</h4>
@@ -2537,6 +2633,7 @@
 <!-- /Yandex.Metrika counter -->
 
 <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
 <script>
       const DefaultIcon = L.icon({
         iconUrl: `https://cdn-icons-png.flaticon.com/512/219/219986.png`,
@@ -2556,9 +2653,43 @@
       let allUsers = []; // Store all users for the filter
       let allGroups = []; // Store all groups for the filter
       let allTags = []; // Store all tags for the filter
+      let markerClusterGroup; // Marker cluster group for grouping nearby markers
 
       // Инициализация карты
       map = L.map('map').setView([55.7558, 37.6173], 13);
+
+      // Инициализация кластер группы для маркеров
+      markerClusterGroup = L.markerClusterGroup({
+        chunkedLoading: true,
+        maxClusterRadius: 50,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function(cluster) {
+          const count = cluster.getChildCount();
+          let size, className;
+
+          if (count < 10) {
+            size = 'small';
+            className = 'marker-cluster-small';
+          } else if (count < 100) {
+            size = 'medium';
+            className = 'marker-cluster-medium';
+          } else {
+            size = 'large';
+            className = 'marker-cluster-large';
+          }
+
+          return L.divIcon({
+            html: '<div><span>' + count + '</span></div>',
+            className: 'marker-cluster ' + className,
+            iconSize: L.point(40, 40)
+          });
+        }
+      });
+
+      // Добавляем кластер группу на карту
+      map.addLayer(markerClusterGroup);
 
       // Базовые слои
       lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
@@ -2602,6 +2733,21 @@
         setTheme(next);
       }
       window.toggleTheme = toggleTheme; // чтобы onclick в разметке работал
+
+      // Управление кластеризацией маркеров
+      let clusteringEnabled = true;
+      function toggleClustering() {
+        clusteringEnabled = !clusteringEnabled;
+
+        if (clusteringEnabled) {
+          map.addLayer(markerClusterGroup);
+          document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВКЛ';
+        } else {
+          map.removeLayer(markerClusterGroup);
+          document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВЫКЛ';
+        }
+      }
+      window.toggleClustering = toggleClustering; // чтобы onclick в разметке работал
 
       // Уведомления
       function showNotification(message, isError = false) {
@@ -2802,7 +2948,8 @@
                 popupAnchor: [0, -50]
             });
 
-            const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
+            const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon });
+            markerClusterGroup.addLayer(marker); // Добавляем маркер в кластер группу
             currentMarkers.push(marker); // Store marker for later removal
 
             console.log('Added marker for location:', {
@@ -3247,9 +3394,8 @@
       // Clear all markers from the map
       function clearMarkers() {
         console.log('Clearing markers. Current count:', currentMarkers.length);
-        currentMarkers.forEach(marker => {
-          map.removeLayer(marker);
-        });
+        // Очищаем кластер группу вместо удаления маркеров по одному
+        markerClusterGroup.clearLayers();
         currentMarkers = [];
         console.log('Markers cleared. New count:', currentMarkers.length);
       }
@@ -3643,10 +3789,12 @@
             iconAnchor: [25, 50],
             popupAnchor: [0, -50]
           });
-          marker = L.marker(coords, { icon: testIcon, title: username }).addTo(map);
+          marker = L.marker(coords, { icon: testIcon, title: username });
+          markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
         } else {
           // без аватарки — используем глобальный дефолтный пин
-          marker = L.marker(coords, { title: username }).addTo(map);
+          marker = L.marker(coords, { title: username });
+          markerClusterGroup.addLayer(marker); // Добавляем в кластер группу
         }
 
         if (imgUrl) {
