@@ -1970,24 +1970,22 @@
 
 <!-- Mobile Filter Indicator -->
 <div class="mobile-filter-indicator" id="mobileFilterIndicator">
-  Пользователи
+  Комбинированные фильтры
 </div>
 
 
 
 <!-- Unified Filter Interface -->
-<div class="unified-filter" id="unifiedFilter">
+<div class="unified-filter collapsed" id="unifiedFilter">
   <div class="filter-header">
     <div class="filter-title" onclick="toggleUnifiedFilter()">
       <span>🔍</span>
       Фильтры карты
     </div>
     <div class="filter-type-buttons">
-      <button class="filter-type-btn active" onclick="switchFilterType('users')">👥 Пользователи</button>
-      <button class="filter-type-btn" onclick="switchFilterType('groups')">🤝 Группы</button>
-      <button class="filter-type-btn" onclick="switchFilterType('tags')">🏷️ Теги</button>
+      <button class="filter-type-btn active" onclick="switchFilterType('combined')">🔗 Комбинированные фильтры</button>
     </div>
-    <button class="collapse-toggle" id="unifiedFilterToggle" onclick="toggleUnifiedFilter()">▼</button>
+    <button class="collapse-toggle" id="unifiedFilterToggle" onclick="toggleUnifiedFilter()">▲</button>
   </div>
 
   <div class="filter-content" id="filterContent">
@@ -2899,23 +2897,14 @@
         await loadTags(); // Load tags for the tag filter
         await loadMapData();
 
-        // Initialize filters - show users filter by default, hide others
-        const userFilter = document.getElementById('userFilter');
-        const groupFilter = document.getElementById('groupFilter');
-        const tagFilter = document.getElementById('tagFilter');
-
-        if (userFilter) userFilter.style.display = 'block';
-        if (groupFilter) groupFilter.style.display = 'none';
-        if (tagFilter) groupFilter.style.display = 'none';
-
         // Initialize unified filter
         const filterContent = document.getElementById('filterContent');
         if (filterContent) {
-          populateUserFilterContent(filterContent);
+          populateCombinedFilterContent(filterContent);
           // Set active button
-          const userButton = document.querySelector('.filter-type-btn[onclick*="users"]');
-          if (userButton) {
-            userButton.classList.add('active');
+          const combinedButton = document.querySelector('.filter-type-btn[onclick*="combined"]');
+          if (combinedButton) {
+            combinedButton.classList.add('active');
           }
         }
 
@@ -3201,13 +3190,303 @@
         // Clear current content
         filterContent.innerHTML = '';
 
-        if (filterType === 'users') {
-          populateUserFilterContent(filterContent);
-        } else if (filterType === 'groups') {
-          populateGroupFilterContent(filterContent);
-        } else if (filterType === 'tags') {
-          populateTagFilterContent(filterContent);
+        // Always show combined filter
+        populateCombinedFilterContent(filterContent);
+      }
+
+      // Populate combined filter content
+      function populateCombinedFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Комбинированные фильтры - выберите пользователей, группы и теги одновременно</div>
+
+          <div class="combined-filters">
+            <!-- Users Section -->
+            <div class="filter-section">
+              <h4>👥 Пользователи</h4>
+              <div class="select-all-container">
+                <input type="checkbox" id="selectAllUsersCombined" onchange="toggleSelectAllUsers()">
+                <label for="selectAllUsersCombined">Выбрать всех пользователей</label>
+              </div>
+              <div class="checkbox-list" id="userCheckboxesCombined">
+                <!-- User checkboxes will be populated here -->
+              </div>
+              <div class="selection-counter" id="userSelectionCounterCombined">Выбрано: 0 пользователей</div>
+            </div>
+
+            <!-- Groups Section -->
+            <div class="filter-section">
+              <h4>🤝 Группы</h4>
+              <div class="select-all-container">
+                <input type="checkbox" id="selectAllGroupsCombined" onchange="toggleSelectAllGroups()">
+                <label for="selectAllGroupsCombined">Выбрать все группы</label>
+              </div>
+              <div class="checkbox-list" id="groupCheckboxesCombined">
+                <!-- Group checkboxes will be populated here -->
+              </div>
+              <div class="selection-counter" id="groupSelectionCounterCombined">Выбрано: 0 групп</div>
+            </div>
+
+            <!-- Tags Section -->
+            <div class="filter-section">
+              <h4>🏷️ Теги</h4>
+              <div class="select-all-container">
+                <input type="checkbox" id="selectAllTagsCombined" onchange="toggleSelectAllTags()">
+                <label for="selectAllTagsCombined">Выбрать все теги</label>
+              </div>
+              <div class="checkbox-list" id="tagCheckboxesCombined">
+                <!-- Tag checkboxes will be populated here -->
+              </div>
+              <div class="selection-counter" id="tagSelectionCounterCombined">Выбрано: 0 тегов</div>
+            </div>
+          </div>
+
+          <div class="filter-actions">
+            <button class="clear-filter combined" onclick="clearAllFilters()">Очистить все</button>
+          </div>
+        `;
+
+        // Populate all checkboxes
+        populateCombinedUserCheckboxes();
+        populateCombinedGroupCheckboxes();
+        populateCombinedTagCheckboxes();
+      }
+
+      // Populate combined user checkboxes
+      function populateCombinedUserCheckboxes() {
+        const container = document.getElementById('userCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allUsers.forEach(user => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_combined_${user.id}`;
+          checkbox.value = user.id;
+          checkbox.onchange = updateCombinedUserSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `user_combined_${user.id}`;
+          label.textContent = user.first_name || user.username || `User ${user.id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate combined group checkboxes
+      function populateCombinedGroupCheckboxes() {
+        const container = document.getElementById('groupCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_combined_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = updateCombinedGroupSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_combined_${group.id}`;
+          label.textContent = group.name || `Group ${group.id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate combined tag checkboxes
+      function populateCombinedTagCheckboxes() {
+        const container = document.getElementById('tagCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_combined_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = updateCombinedTagSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_combined_${tag.id}`;
+
+          // Create tag color indicator
+          const tagColor = document.createElement('div');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color;
+
+          label.appendChild(tagColor);
+          label.appendChild(document.createTextNode(`${tag.name} (${tag.location_count} локаций)`));
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Update combined user selection
+      function updateCombinedUserSelection() {
+        const checkboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('userSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} пользователей`;
         }
+        updateCombinedSelectAllUsersState();
+
+        // Auto-update map when user selection changes
+        const selectedUsers = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined user selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined group selection
+      function updateCombinedGroupSelection() {
+        const checkboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('groupSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} групп`;
+        }
+        updateCombinedSelectAllGroupsState();
+
+        // Auto-update map when group selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined group selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined tag selection
+      function updateCombinedTagSelection() {
+        const checkboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('tagSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} тегов`;
+        }
+        updateCombinedSelectAllTagsState();
+
+        // Auto-update map when tag selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(checkboxes).map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined tag selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined select all users state
+      function updateCombinedSelectAllUsersState() {
+        const selectAllCheckbox = document.getElementById('selectAllUsersCombined');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update combined select all groups state
+      function updateCombinedSelectAllGroupsState() {
+        const selectAllCheckbox = document.getElementById('selectAllGroupsCombined');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update combined select all tags state
+      function updateCombinedSelectAllTagsState() {
+        const selectAllCheckbox = document.getElementById('selectAllTagsCombined');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Clear all filters
+      function clearAllFilters() {
+        // Clear user checkboxes
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Clear group checkboxes
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Clear tag checkboxes
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Update counters and states
+        updateCombinedUserSelection();
+        updateCombinedGroupSelection();
+        updateCombinedTagSelection();
+      }
+
+      // Apply combined filter
+      function applyCombinedFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Applying combined filter with:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Populate user filter content
@@ -3228,7 +3507,6 @@
 
           <div class="filter-actions">
             <button class="clear-filter users" onclick="clearUserFilter()">Очистить</button>
-            <button class="apply-filter" onclick="applyUserFilter()">Применить</button>
           </div>
         `;
 
@@ -3254,7 +3532,6 @@
 
           <div class="filter-actions">
             <button class="clear-filter groups" onclick="clearGroupFilter()">Очистить</button>
-            <button class="apply-filter" onclick="applyGroupFilter()">Применить</button>
           </div>
         `;
 
