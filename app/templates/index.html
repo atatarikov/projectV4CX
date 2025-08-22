@@ -216,6 +216,28 @@
           min-height: 36px;
         }
 
+        /* Theme toggle in side panel */
+        .side-panel .theme-toggle {
+          position: static;
+          width: 100%;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+        }
+
+        .side-panel .theme-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
         .theme-toggle:hover {
           background: #f8f9fa;
           border-color: #1e90ff;
@@ -1961,37 +1983,522 @@
             font-size: 13px;
           }
         }
+
+        /* Side Panel Styles */
+        .side-panel-toggle {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          z-index: 1000;
+          background: linear-gradient(145deg, #ffffff, #f0f0f3);
+          border: none;
+          border-radius: 12px;
+          padding: 12px 16px;
+          box-shadow: 6px 6px 10px rgba(0, 0, 0, 0.15), -6px -6px 10px rgba(255, 255, 255, 0.5);
+          cursor: pointer;
+          font-family: 'Roboto', sans-serif;
+          font-weight: 500;
+          color: #333;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.3s ease;
+        }
+
+        .side-panel-toggle:hover {
+          transform: translateY(-2px);
+          box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2), -8px -8px 15px rgba(255, 255, 255, 0.6);
+        }
+
+        .side-panel-toggle .toggle-text {
+          font-size: 14px;
+        }
+
+        .side-panel {
+          position: fixed;
+          top: 0;
+          right: -400px;
+          width: 400px;
+          height: 100vh;
+          background: #ffffff;
+          box-shadow: -6px 0 15px rgba(0, 0, 0, 0.1);
+          z-index: 1001;
+          transition: right 0.3s ease, transform 0.2s ease;
+          overflow-y: auto;
+          border-radius: 12px 0 0 12px;
+          will-change: transform;
+        }
+
+        .side-panel.open {
+          right: 0;
+        }
+
+        .side-panel-header {
+          background: #ffffff;
+          color: #333;
+          padding: 20px;
+          border-radius: 12px 0 0 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #e9ecef;
+        }
+
+        .side-panel-header h3 {
+          margin: 0;
+          font-size: 18px;
+          font-weight: 600;
+        }
+
+        .close-panel {
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          cursor: pointer;
+          font-size: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.3s ease;
+        }
+
+        .close-panel:hover {
+          background: #e9ecef;
+        }
+
+        .side-panel-content {
+          padding: 12px;
+        }
+
+        .panel-section {
+          margin-bottom: 20px;
+          padding: 15px;
+          background: #ffffff;
+          border-radius: 12px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-section h4 {
+          margin: 0 0 15px 0;
+          color: #333;
+          font-size: 16px;
+          font-weight: 600;
+        }
+
+        .panel-section h5 {
+          margin: 15px 0 10px 0;
+          color: #555;
+          font-size: 14px;
+          font-weight: 500;
+        }
+
+        .filter-instructions {
+          color: #666;
+          font-size: 13px;
+          margin-bottom: 15px;
+          line-height: 1.4;
+        }
+
+        .combined-filters {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .filter-section {
+          padding: 15px;
+          background: #ffffff;
+          border-radius: 8px;
+          border: 1px solid #e9ecef;
+        }
+
+        .select-all-container {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+          border: 1px solid #e9ecef;
+        }
+
+        .select-all-container input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+        }
+
+        .select-all-container label {
+          font-size: 13px;
+          font-weight: 500;
+          color: #333;
+          cursor: pointer;
+        }
+
+        .checkbox-list {
+          max-height: 200px;
+          overflow-y: auto;
+          margin-bottom: 10px;
+          padding: 8px;
+          background: white;
+          border-radius: 6px;
+          border: 1px solid #e9ecef;
+        }
+
+        .checkbox-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 8px;
+          margin: 4px 0;
+          border-radius: 4px;
+          transition: background 0.2s ease;
+        }
+
+        .checkbox-item:hover {
+          background: #f8f9fa;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+        }
+
+        .checkbox-item label {
+          font-size: 13px;
+          color: #333;
+          cursor: pointer;
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .tag-color {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          flex-shrink: 0;
+        }
+
+        .selection-counter {
+          font-size: 12px;
+          color: #666;
+          text-align: center;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+          font-weight: 500;
+          border: 1px solid #e9ecef;
+        }
+
+        .filter-actions {
+          margin-top: 20px;
+          text-align: center;
+        }
+
+        .clear-filter.combined {
+          background: linear-gradient(145deg, #ff6b6b, #ee5a52);
+          color: white;
+          border: none;
+          border-radius: 8px;
+          padding: 10px 20px;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .clear-filter.combined:hover {
+          transform: translateY(-1px);
+          box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .side-panel-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100vw;
+          height: 100vh;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: 1000;
+          opacity: 0;
+          visibility: hidden;
+          transition: all 0.3s ease;
+        }
+
+        .side-panel-overlay.active {
+          opacity: 1;
+          visibility: visible;
+        }
+
+        .theme-toggle {
+          background: linear-gradient(145deg, #667eea, #764ba2);
+          color: white;
+          border: none;
+          border-radius: 8px;
+          padding: 10px 16px;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          width: 100%;
+          box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .theme-toggle:hover {
+          transform: translateY(-1px);
+          box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+          .side-panel {
+            width: 100vw;
+            right: -100vw;
+            border-radius: 0;
+          }
+
+          .side-panel-toggle {
+            top: 10px;
+            right: 10px;
+            padding: 12px 16px;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          }
+
+          .side-panel-toggle .toggle-text {
+            display: none;
+          }
+
+          .side-panel-toggle span:first-child {
+            font-size: 18px;
+          }
+
+
+
+          .checkbox-list {
+            max-height: 120px;
+            padding: 6px;
+          }
+
+          .checkbox-item {
+            padding: 8px 6px;
+            margin: 3px 0;
+          }
+
+          .checkbox-item label {
+            font-size: 14px;
+          }
+
+          .select-all-container {
+            padding: 10px;
+            margin-bottom: 8px;
+          }
+
+          .select-all-container label {
+            font-size: 14px;
+          }
+
+          .selection-counter {
+            font-size: 13px;
+            padding: 10px;
+          }
+
+          .side-panel-header {
+            padding: 20px 15px;
+            border-radius: 0;
+          }
+
+          .side-panel-header h3 {
+            font-size: 18px;
+          }
+
+          .close-panel {
+            width: 36px;
+            height: 36px;
+            font-size: 18px;
+          }
+
+          .side-panel-content {
+            padding: 10px;
+          }
+
+          .filter-instructions {
+            font-size: 14px;
+            margin-bottom: 12px;
+          }
+
+          .clear-filter.combined {
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 10px;
+          }
+
+          .theme-toggle {
+            padding: 12px 16px;
+            font-size: 14px;
+            border-radius: 10px;
+          }
+        }
+
+        /* Extra small mobile devices */
+        @media (max-width: 480px) {
+          .side-panel-toggle {
+            top: 8px;
+            right: 8px;
+            width: 44px;
+            height: 44px;
+          }
+
+          .side-panel-toggle span:first-child {
+            font-size: 16px;
+          }
+
+
+
+          .side-panel-header {
+            padding: 18px 12px;
+          }
+
+          .side-panel-header h3 {
+            font-size: 16px;
+          }
+
+          .side-panel-content {
+            padding: 12px;
+          }
+
+          .checkbox-list {
+            max-height: 100px;
+          }
+
+          .checkbox-item {
+            padding: 6px 4px;
+          }
+
+          .checkbox-item label {
+            font-size: 13px;
+          }
+        }
+
+        /* Landscape mobile orientation */
+        @media (max-width: 768px) and (orientation: landscape) {
+          .side-panel {
+            height: 100vh;
+            overflow-y: auto;
+          }
+
+
+
+          .checkbox-list {
+            max-height: 80px;
+          }
+
+          .side-panel-header {
+            padding: 15px;
+          }
+
+          .side-panel-content {
+            padding: 12px;
+          }
+        }
+
+        /* Hide old filter elements */
+        .unified-filter,
+        .mobile-filter-indicator {
+          display: none !important;
+        }
     </style>
 </head>
 <body>
 
-<div class="theme-toggle" onclick="toggleTheme()">🌗 Сменить тему</div>
+
 <div class="notification" id="notification"></div>
 
-<!-- Mobile Filter Indicator -->
-<div class="mobile-filter-indicator" id="mobileFilterIndicator">
-  Комбинированные фильтры
-</div>
+<!-- Side Panel Toggle Button -->
+<button class="side-panel-toggle" id="sidePanelToggle" onclick="toggleSidePanel()">
+  <span>⚙️</span>
+  <span class="toggle-text">Настройки и фильтры</span>
+</button>
 
-
-
-<!-- Unified Filter Interface -->
-<div class="unified-filter collapsed" id="unifiedFilter">
-  <div class="filter-header">
-    <div class="filter-title" onclick="toggleUnifiedFilter()">
-      <span>🔍</span>
-      Фильтры карты
-    </div>
-    <div class="filter-type-buttons">
-      <button class="filter-type-btn active" onclick="switchFilterType('combined')">🔗 Комбинированные фильтры</button>
-    </div>
-    <button class="collapse-toggle" id="unifiedFilterToggle" onclick="toggleUnifiedFilter()">▲</button>
+<!-- Side Panel -->
+<div class="side-panel" id="sidePanel">
+  <div class="side-panel-header">
+    <h3>⚙️ Настройки и фильтры</h3>
+    <button class="close-panel" onclick="toggleSidePanel()">✕</button>
   </div>
 
-  <div class="filter-content" id="filterContent">
-    <!-- Content will be dynamically populated -->
+  <div class="side-panel-content">
+    <!-- Theme Selection -->
+    <div class="panel-section">
+      <button class="theme-toggle" onclick="toggleTheme()">🌗 Тема: OSM (нажми, чтобы сменить)</button>
+    </div>
+
+    <!-- Combined Filters -->
+    <div class="panel-section">
+      <h4>🔗 Комбинированные фильтры</h4>
+      <div class="filter-instructions">Выберите пользователей, группы и теги одновременно</div>
+
+      <div class="combined-filters">
+        <!-- Users Section -->
+        <div class="filter-section">
+          <h5>👥 Пользователи</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllUsersCombined" onchange="toggleSelectAllUsers()">
+            <label for="selectAllUsersCombined">Выбрать всех пользователей</label>
+          </div>
+          <div class="checkbox-list" id="userCheckboxesCombined">
+            <!-- User checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="userSelectionCounterCombined">Выбрано: 0 пользователей</div>
+        </div>
+
+        <!-- Groups Section -->
+        <div class="filter-section">
+          <h5>🤝 Группы</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllGroupsCombined" onchange="toggleSelectAllGroups()">
+            <label for="selectAllGroupsCombined">Выбрать все группы</label>
+          </div>
+          <div class="checkbox-list" id="groupCheckboxesCombined">
+            <!-- Group checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="groupSelectionCounterCombined">Выбрано: 0 групп</div>
+        </div>
+
+        <!-- Tags Section -->
+        <div class="filter-section">
+          <h5>🏷️ Теги</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllTagsCombined" onchange="toggleSelectAllTags()">
+            <label for="selectAllTagsCombined">Выбрать все теги</label>
+          </div>
+          <div class="checkbox-list" id="tagCheckboxesCombined">
+            <!-- Tag checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="tagSelectionCounterCombined">Выбрано: 0 тегов</div>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button class="clear-filter combined" onclick="clearAllFilters()">Очистить все</button>
+      </div>
+    </div>
   </div>
 </div>
+
+<!-- Side Panel Overlay -->
+<div class="side-panel-overlay" id="sidePanelOverlay" onclick="toggleSidePanel()"></div>
 
 <div id="map"></div>
 
@@ -2061,8 +2568,8 @@
         map.addLayer(themes[index]);
         currentThemeIndex = index;
 
-        // Обновляем текст на кнопке (если есть)
-        const btn = document.querySelector('.theme-toggle');
+        // Обновляем текст на кнопке в боковом меню
+        const btn = document.querySelector('.side-panel .theme-toggle');
         if (btn) btn.textContent = `🌗 Тема: ${THEME_NAMES[currentThemeIndex]} (нажми, чтобы сменить)`;
       }
 
@@ -2339,7 +2846,7 @@
           if (data.status === 'success') {
             allUsers = data.data;
             console.log('Loaded users:', allUsers);
-            populateUserFilter();
+            populateCombinedUserCheckboxes();
           }
         } catch (e) {
           console.log('Error loading users:', e);
@@ -2354,7 +2861,8 @@
 
           if (data.status === 'success') {
             allGroups = data.data;
-            populateGroupFilter();
+            console.log('Loaded groups:', allGroups);
+            populateCombinedGroupCheckboxes();
           }
         } catch (e) {
           console.log('Error loading groups:', e);
@@ -2369,7 +2877,7 @@
 
           if (data.status === 'success') {
             allTags = data.data;
-            populateTagFilter();
+            populateCombinedTagCheckboxes();
           }
         } catch (e) {
           console.log('Error loading tags:', e);
@@ -2897,16 +3405,10 @@
         await loadTags(); // Load tags for the tag filter
         await loadMapData();
 
-        // Initialize unified filter
-        const filterContent = document.getElementById('filterContent');
-        if (filterContent) {
-          populateCombinedFilterContent(filterContent);
-          // Set active button
-          const combinedButton = document.querySelector('.filter-type-btn[onclick*="combined"]');
-          if (combinedButton) {
-            combinedButton.classList.add('active');
-          }
-        }
+        // Initialize combined filters in side panel
+        populateCombinedUserCheckboxes();
+        populateCombinedGroupCheckboxes();
+        populateCombinedTagCheckboxes();
 
         // Update map margins
         updateMapMargins();
@@ -2916,6 +3418,9 @@
         updateMobileLayout(); // Initial call for correct layout on load
         addMobileTouchSupport(); // Add touch support on load
         addMobileCSSClasses(); // Add mobile-specific CSS on load
+
+        // Initialize mobile touch support for side panel
+        addMobileTouchSupport();
 
         //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
         //addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
@@ -3147,31 +3652,13 @@
         marker.bindPopup(popup);
       }
 
-      // Update map margins based on visible filters
+      // Update map margins - no longer needed with side panel
       function updateMapMargins() {
+        // Map margins are no longer needed since filters are in side panel
         const map = document.getElementById('map');
-        const userFilter = document.getElementById('userFilter');
-        const groupFilter = document.getElementById('groupFilter');
-        const tagFilter = document.getElementById('tagFilter');
-
-        let totalMargin = 0;
-
-        // Check which filters are visible and not collapsed
-        if (userFilter.style.display !== 'none' && !userFilter.classList.contains('collapsed')) {
-          totalMargin += 200; // Approximate height of expanded filter
+        if (map) {
+          map.style.marginTop = '10px';
         }
-        if (groupFilter.style.display !== 'none' && !groupFilter.classList.contains('collapsed')) {
-          totalMargin += 200;
-        }
-        if (tagFilter.style.display !== 'none' && !tagFilter.classList.contains('collapsed')) {
-          totalMargin += 200;
-        }
-
-        // Add margin for filter switcher
-        totalMargin += 60;
-
-        // Apply margin to map
-        map.style.marginTop = `${totalMargin}px`;
       }
 
       // Switch filter type in unified interface
@@ -3190,66 +3677,15 @@
         // Clear current content
         filterContent.innerHTML = '';
 
-        // Always show combined filter
-        populateCombinedFilterContent(filterContent);
+        // No longer needed - we have static HTML
       }
 
-      // Populate combined filter content
-      function populateCombinedFilterContent(container) {
-        container.innerHTML = `
-          <div class="filter-instructions">Комбинированные фильтры - выберите пользователей, группы и теги одновременно</div>
 
-          <div class="combined-filters">
-            <!-- Users Section -->
-            <div class="filter-section">
-              <h4>👥 Пользователи</h4>
-              <div class="select-all-container">
-                <input type="checkbox" id="selectAllUsersCombined" onchange="toggleSelectAllUsers()">
-                <label for="selectAllUsersCombined">Выбрать всех пользователей</label>
-              </div>
-              <div class="checkbox-list" id="userCheckboxesCombined">
-                <!-- User checkboxes will be populated here -->
-              </div>
-              <div class="selection-counter" id="userSelectionCounterCombined">Выбрано: 0 пользователей</div>
-            </div>
 
-            <!-- Groups Section -->
-            <div class="filter-section">
-              <h4>🤝 Группы</h4>
-              <div class="select-all-container">
-                <input type="checkbox" id="selectAllGroupsCombined" onchange="toggleSelectAllGroups()">
-                <label for="selectAllGroupsCombined">Выбрать все группы</label>
-              </div>
-              <div class="checkbox-list" id="groupCheckboxesCombined">
-                <!-- Group checkboxes will be populated here -->
-              </div>
-              <div class="selection-counter" id="groupSelectionCounterCombined">Выбрано: 0 групп</div>
-            </div>
 
-            <!-- Tags Section -->
-            <div class="filter-section">
-              <h4>🏷️ Теги</h4>
-              <div class="select-all-container">
-                <input type="checkbox" id="selectAllTagsCombined" onchange="toggleSelectAllTags()">
-                <label for="selectAllTagsCombined">Выбрать все теги</label>
-              </div>
-              <div class="checkbox-list" id="tagCheckboxesCombined">
-                <!-- Tag checkboxes will be populated here -->
-              </div>
-              <div class="selection-counter" id="tagSelectionCounterCombined">Выбрано: 0 тегов</div>
-            </div>
-          </div>
 
-          <div class="filter-actions">
-            <button class="clear-filter combined" onclick="clearAllFilters()">Очистить все</button>
-          </div>
-        `;
 
-        // Populate all checkboxes
-        populateCombinedUserCheckboxes();
-        populateCombinedGroupCheckboxes();
-        populateCombinedTagCheckboxes();
-      }
+
 
       // Populate combined user checkboxes
       function populateCombinedUserCheckboxes() {
@@ -3295,7 +3731,7 @@
 
           const label = document.createElement('label');
           label.htmlFor = `group_combined_${group.id}`;
-          label.textContent = group.name || `Group ${group.id}`;
+          label.textContent = `${group.title} (${group.member_count} участников)`;
 
           checkboxItem.appendChild(checkbox);
           checkboxItem.appendChild(label);
@@ -3724,38 +4160,38 @@
 
       // Toggle select all users
       function toggleSelectAllUsers() {
-        const selectAllCheckbox = document.getElementById('selectAllUsers');
-        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const selectAllCheckbox = document.getElementById('selectAllUsersCombined');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
 
         userCheckboxes.forEach(checkbox => {
           checkbox.checked = selectAllCheckbox.checked;
         });
 
-        updateUserSelection();
+        updateCombinedUserSelection();
       }
 
       // Toggle select all groups
       function toggleSelectAllGroups() {
-        const selectAllCheckbox = document.getElementById('selectAllGroups');
-        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const selectAllCheckbox = document.getElementById('selectAllGroupsCombined');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
 
         groupCheckboxes.forEach(checkbox => {
           checkbox.checked = selectAllCheckbox.checked;
         });
 
-        updateGroupSelection();
+        updateCombinedGroupSelection();
       }
 
       // Toggle select all tags
       function toggleSelectAllTags() {
-        const selectAllCheckbox = document.getElementById('selectAllTags');
-        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const selectAllCheckbox = document.getElementById('selectAllTagsCombined');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
 
         tagCheckboxes.forEach(checkbox => {
           checkbox.checked = selectAllCheckbox.checked;
         });
 
-        updateTagSelection();
+        updateCombinedTagSelection();
       }
 
       // Update select all users state
@@ -3814,29 +4250,29 @@
 
       // Clear user filter
       function clearUserFilter() {
-        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
         userCheckboxes.forEach(checkbox => {
           checkbox.checked = false;
         });
-        updateUserSelection();
+        updateCombinedUserSelection();
       }
 
       // Clear group filter
       function clearGroupFilter() {
-        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
         groupCheckboxes.forEach(checkbox => {
           checkbox.checked = false;
         });
-        updateGroupSelection();
+        updateCombinedGroupSelection();
       }
 
       // Clear tag filter
       function clearTagFilter() {
-        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
         tagCheckboxes.forEach(checkbox => {
           checkbox.checked = false;
         });
-        updateTagSelection();
+        updateCombinedTagSelection();
       }
 
       // Apply user filter
@@ -3881,6 +4317,105 @@
         console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
 
         loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Toggle side panel
+      function toggleSidePanel() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+        const body = document.body;
+
+        if (sidePanel.classList.contains('open')) {
+          sidePanel.classList.remove('open');
+          overlay.classList.remove('active');
+          body.style.overflow = 'auto';
+        } else {
+          sidePanel.classList.add('open');
+          overlay.classList.add('active');
+          body.style.overflow = 'hidden';
+        }
+      }
+
+      // Close side panel
+      function closeSidePanel() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+        const body = document.body;
+
+        sidePanel.classList.remove('open');
+        overlay.classList.remove('active');
+        body.style.overflow = 'auto';
+      }
+
+      // Add touch/swipe support for mobile
+      function addMobileTouchSupport() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+
+        if (!sidePanel || !overlay) return;
+
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let isDragging = false;
+
+        // Touch start
+        sidePanel.addEventListener('touchstart', function(e) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          isDragging = false;
+        }, { passive: true });
+
+        // Touch move
+        sidePanel.addEventListener('touchmove', function(e) {
+          if (!isDragging) {
+            currentX = e.touches[0].clientX;
+            const deltaX = startX - currentX;
+            const deltaY = Math.abs(startY - e.touches[0].clientY);
+
+            // Only start dragging if horizontal movement is significant
+            if (Math.abs(deltaX) > 10 && deltaY < 50) {
+              isDragging = true;
+            }
+          }
+
+          if (isDragging) {
+            e.preventDefault();
+            const deltaX = startX - e.touches[0].clientX;
+
+            // Limit the drag to prevent over-dragging
+            if (deltaX > 0) {
+              sidePanel.style.transform = `translateX(${Math.min(deltaX, 100)}px)`;
+            }
+          }
+        }, { passive: false });
+
+        // Touch end
+        sidePanel.addEventListener('touchend', function(e) {
+          if (isDragging) {
+            const deltaX = startX - currentX;
+
+            // If dragged more than 100px, close the panel
+            if (deltaX > 100) {
+              closeSidePanel();
+            } else {
+              // Reset position
+              sidePanel.style.transform = '';
+            }
+
+            isDragging = false;
+          }
+        }, { passive: true });
+
+        // Add escape key support
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && sidePanel.classList.contains('open')) {
+            closeSidePanel();
+          }
+        });
+
+        // Add click outside to close
+        overlay.addEventListener('click', closeSidePanel);
       }
 
       // Toggle unified filter collapse/expand
