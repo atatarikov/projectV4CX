@@ -45,3 +45,5 @@ app/data.db
 *.key
 *.pem
 *.cert
+
+venv/
