@@ -55,6 +55,11 @@ db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
 
+def get_session():
+    """Получить сессию базы данных для SQLAlchemy 2.0"""
+    return db.session
+
+
 class User(db.Model):
     __tablename__ = 'user'
 
@@ -282,11 +287,6 @@ def success_response(message, data=None, status_code=200):
     return jsonify(response), status_code
 
 
-def get_session():
-    """Получить сессию базы данных для SQLAlchemy 2.0"""
-    return db.session
-
-
 # --------------------------
 # USER ROUTES
 # --------------------------
@@ -333,30 +333,27 @@ def add_user_to_global_group(user_id):
     Add a user to the global group
     """
     try:
-        with get_session() as session:
-            global_group = session.query(Group).filter_by(
-                group_link="global").first()
-            if global_group:
-                # Check if user is already in the group
-                existing_membership = session.query(UserGroup).filter_by(
+        global_group = Group.query.filter_by(group_link="global").first()
+        if global_group:
+            # Check if user is already in the group
+            existing_membership = UserGroup.query.filter_by(
+                group_id=global_group.id,
+                user_id=user_id
+            ).first()
+
+            if not existing_membership:
+                user_group = UserGroup(
                     group_id=global_group.id,
                     user_id=user_id
-                ).first()
-
-                if not existing_membership:
-                    user_group = UserGroup(
-                        group_id=global_group.id,
-                        user_id=user_id
-                    )
-                    session.add(user_group)
-                    session.commit()
-                    print(f"User {user_id} added to global group")
-            else:
-                print("Global group not found")
+                )
+                db.session.add(user_group)
+                db.session.commit()
+                print(f"User {user_id} added to global group")
+        else:
+            print("Global group not found")
     except Exception as e:
         print(f"Error adding user to global group: {e}")
-        if 'session' in locals():
-            session.rollback()
+        db.session.rollback()
 
 
 @app.route("/api/user/update_training_stage", methods=["POST"])
@@ -368,21 +365,20 @@ def update_training_stage():
     if not telegram_id or new_stage is None:
         return error_response("Обязательные поля: telegram_id и new_training_stage")
 
-    with get_session() as session:
-        user = session.query(User).filter_by(telegram_id=telegram_id).first()
-        if not user:
-            return error_response("Пользователь не найден", 404)
+    user = User.query.filter_by(telegram_id=telegram_id).first()
+    if not user:
+        return error_response("Пользователь не найден", 404)
 
-        try:
-            user.training_stage = new_stage
-            session.commit()
-            return success_response(
-                "Стадия обучения обновлена", {
-                    "training_stage": user.training_stage}
-            )
-        except Exception as e:
-            session.rollback()
-            return error_response("Ошибка при обновлении стадии обучения", 500, str(e))
+    try:
+        user.training_stage = new_stage
+        db.session.commit()
+        return success_response(
+            "Стадия обучения обновлена", {
+                "training_stage": user.training_stage}
+        )
+    except Exception as e:
+        db.session.rollback()
+        return error_response("Ошибка при обновлении стадии обучения", 500, str(e))
 
 
 @app.route("/api/user/<int:telegram_id>/groups", methods=["GET"])
@@ -909,16 +905,15 @@ def get_tags():
         return error_response("Error retrieving tags", 500, str(e))
 
 
-@app.before_first_request
 def create_tables():
     db.create_all()
 
     # Ensure global group exists and all users are in it
-    ensure_global_group_exists()
-    ensure_default_tags_exist()
+    ensure_global_group_exists(db.session)
+    ensure_default_tags_exist(db.session)
 
 
-def ensure_global_group_exists():
+def ensure_global_group_exists(session):
     """
     Create global group if it doesn't exist and add all users to it
     """
@@ -980,7 +975,7 @@ def ensure_global_group_exists():
         session.rollback()
 
 
-def ensure_default_tags_exist():
+def ensure_default_tags_exist(session):
     """
     Create default tags if they don't exist
     """
@@ -1022,6 +1017,7 @@ def ensure_default_tags_exist():
 
 
 if __name__ == "__main__":
-    # with app.app_context():
-    #     db.create_all()  # Создает таблицы в базе данных перед запуском сервера
+    # Initialize tables when app starts
+    with app.app_context():
+        create_tables()
     app.run(debug=True, use_reloader=False)

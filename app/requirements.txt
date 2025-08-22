@@ -2,7 +2,7 @@ Flask==3.0.2
 SQLAlchemy==2.0.27
 marshmallow==3.21.1
 Werkzeug==3.0.1
-flask-sqlalchemy==3.1.1
+flask-sqlalchemy==2.5.1
 python-slugify==8.0.4
 flask-migrate==4.0.5
 python-dotenv==1.0.1
