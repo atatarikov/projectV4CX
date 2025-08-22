@@ -100,8 +100,8 @@
           border-radius: 50%;
           width: 60px;
           height: 60px;
-          border: 2px solid #ffffff;
-          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
         }
 
         /* Avatar styling in map markers */
@@ -1817,8 +1817,8 @@
           width: 80px;
           height: 80px;
           margin: 0 auto;
-          border: 2px solid #ffffff;
-          box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
         }
 
         .mobile-view .popup-username {
@@ -1883,8 +1883,8 @@
           /* Dark mode avatar styling */
           .popup-avatar,
           .custom-icon img {
-            border: 2px solid #ffffff;
-            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
           }
 
           /* Dark mode cluster styling */
@@ -2656,7 +2656,10 @@
       let markerClusterGroup; // Marker cluster group for grouping nearby markers
 
       // Инициализация карты
-      map = L.map('map').setView([55.7558, 37.6173], 13);
+      map = L.map('map', {
+        minZoom: 0,
+        maxZoom: 22
+      }).setView([55.7558, 37.6173], 13);
 
       // Инициализация кластер группы для маркеров
       markerClusterGroup = L.markerClusterGroup({
@@ -2693,15 +2696,21 @@
 
       // Базовые слои
       lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors, CartoDB'
+        attribution: '&copy; OpenStreetMap contributors, CartoDB',
+        minZoom: 0,
+        maxZoom: 18
       });
 
       darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors, CartoDB'
+        attribution: '&copy; OpenStreetMap contributors, CartoDB',
+        minZoom: 0,
+        maxZoom: 18
       });
 
       osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team'
+        attribution: '&copy; OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team',
+        minZoom: 0,
+        maxZoom: 19
       });
 
       stadiamapsLayer = L.tileLayer('https://tiles.stadiamaps.com/tiles/outdoors/{z}/{x}/{y}{r}.{ext}?api_key=5cab9107-b235-41a9-9871-5b0836d58190', {
@@ -2730,7 +2739,7 @@
         if (btn) btn.textContent = `🌗 Тема: ${THEME_NAMES[currentThemeIndex]} (нажми, чтобы сменить)`;
       }
 
-      // Стартуем с OSM темы (индекс 2)
+      // Стартуем с OSM темы (индекс 2) после инициализации всех слоев
       setTheme(2);
 
       // Кнопка переключения циклом: Светлая → Тёмная → OSM → stadiamaps → Jawg.Terrain → Светлая ...
