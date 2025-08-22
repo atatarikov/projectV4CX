@@ -87,6 +87,12 @@ class Location(db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    # Добавляем свойство для получения тегов
+    @property
+    def tags(self):
+        """Получить все теги для этой локации"""
+        return [lt.tag for lt in self.location_tags] if self.location_tags else []
+
 
 class Group(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -143,16 +149,17 @@ class Tag(db.Model):
 class LocationTag(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     location_id = db.Column(db.Integer, db.ForeignKey(
-        "location.id"), nullable=False)
-    tag_id = db.Column(db.Integer, db.ForeignKey("tag.id"), nullable=False)
+        "location.id", ondelete="CASCADE"), nullable=False)
+    tag_id = db.Column(db.Integer, db.ForeignKey(
+        "tag.id", ondelete="CASCADE"), nullable=False)
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc))
 
     # Relationships
-    location = db.relationship(
-        "Location", backref=db.backref("location_tags", lazy=True))
-    tag = db.relationship(
-        "Tag", backref=db.backref("location_tags", lazy=True))
+    location = db.relationship("Location", backref=db.backref(
+        "location_tags", lazy=True, cascade="all, delete-orphan"))
+    tag = db.relationship("Tag", backref=db.backref(
+        "location_tags", lazy=True, cascade="all, delete-orphan"))
 
 
 # Маршаллинг схем для сериализации/десериализации объектов
@@ -174,6 +181,7 @@ class LocationSchema(Schema):
     user_id = fields.Int()
     created_at = fields.DateTime()
     updated_at = fields.DateTime()
+    tags = fields.List(fields.Nested(TagSchema), dump_default=[])
 
 
 class GroupSchema(Schema):
@@ -506,11 +514,17 @@ def delete_group(group_id):
 @app.route("/api/location/add", methods=["POST"])
 def add_location():
     data = request.get_json()
+    if not data:
+        return error_response("Отсутствуют данные в запросе")
+
     telegram_id = data.get("telegram_id")
     latitude = data.get("latitude")
     longitude = data.get("longitude")
     description = data.get("description")
     tag_ids = data.get("tag_ids", [])  # Новое поле для тегов
+
+    app.logger.info(
+        f"Adding location: telegram_id={telegram_id}, lat={latitude}, lng={longitude}, tags={tag_ids}")
 
     if not all([telegram_id, latitude, longitude, description]):
         return error_response("Отсутствуют обязательные поля")
@@ -525,6 +539,22 @@ def add_location():
     if not user:
         return error_response("Пользователь не найден", 404)
 
+    # Проверяем, существуют ли теги
+    if tag_ids and isinstance(tag_ids, list):
+        try:
+            # Преобразуем все ID в int
+            tag_ids = [int(tid) for tid in tag_ids if tid is not None]
+            existing_tags = Tag.query.filter(Tag.id.in_(tag_ids)).all()
+            existing_tag_ids = [tag.id for tag in existing_tags]
+            missing_tag_ids = [tid for tid in tag_ids if tid not in existing_tag_ids]
+            if missing_tag_ids:
+                app.logger.warning(f"Tags not found: {missing_tag_ids}")
+                # Продолжаем без отсутствующих тегов
+                tag_ids = existing_tag_ids
+        except (ValueError, TypeError) as e:
+            app.logger.error(f"Error processing tag IDs: {e}")
+            tag_ids = []
+
     try:
         new_location = Location(
             latitude=latitude,
@@ -536,26 +566,50 @@ def add_location():
         db.session.flush()  # Получаем ID локации
 
         # Добавляем теги к локации
-        if tag_ids:
+        if tag_ids and isinstance(tag_ids, list):
             for tag_id in tag_ids:
-                # Проверяем, существует ли тег
-                tag = Tag.query.get(tag_id)
-                if tag:
-                    location_tag = LocationTag(
-                        location_id=new_location.id,
-                        tag_id=tag_id
-                    )
-                    db.session.add(location_tag)
+                try:
+                    tag_id = int(tag_id)
+                    # Проверяем, существует ли тег
+                    tag = Tag.query.get(tag_id)
+                    if tag:
+                        location_tag = LocationTag(
+                            location_id=new_location.id,
+                            tag_id=tag_id
+                        )
+                        db.session.add(location_tag)
+                        app.logger.info(
+                            f"Added tag {tag.name} to location {new_location.id}")
+                    else:
+                        app.logger.warning(f"Tag with ID {tag_id} not found")
+                except (ValueError, TypeError) as e:
+                    app.logger.warning(f"Invalid tag_id: {tag_id}, error: {e}")
+                    continue
 
         db.session.commit()
 
         # Получаем обновленную локацию с тегами
         location_with_tags = Location.query.get(new_location.id)
+
+        # Создаем расширенную схему для локации с тегами
+        location_data = location_schema.dump(location_with_tags)
+
+        # Добавляем информацию о тегах
+        if location_with_tags.location_tags:
+            tags_data = []
+            for lt in location_with_tags.location_tags:
+                tag_data = tag_schema.dump(lt.tag)
+                tags_data.append(tag_data)
+            location_data['tags'] = tags_data
+        else:
+            location_data['tags'] = []
+
         return success_response(
-            "Локация добавлена", location_schema.dump(location_with_tags), 201
+            "Локация добавлена", location_data, 201
         )
     except Exception as e:
         db.session.rollback()
+        app.logger.error(f"Error adding location: {e}")
         return error_response("Ошибка при добавлении локации", 500, str(e))
 
 

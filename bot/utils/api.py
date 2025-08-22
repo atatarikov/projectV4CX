@@ -27,18 +27,25 @@ def _process_response(
     response: requests.Response,
 ) -> Tuple[Optional[Dict], Optional[APIError]]:
     """Обрабатывает ответ API в стандартном формате"""
+    logger.info(f"Processing response with status {response.status_code}")
+
     try:
         data = response.json()
-    except ValueError:
+        logger.info(f"Response data: {data}")
+    except ValueError as e:
+        logger.error(f"Failed to parse JSON response: {e}")
+        logger.error(f"Response text: {response.text[:500]}")
         return None, APIError("Invalid JSON response", response.status_code)
 
     if response.status_code >= 400:
         # Обрабатываем error response
         error_msg = data.get("message", "Unknown error")
         details = data.get("details")
+        logger.error(f"API error: {error_msg}, details: {details}")
         return None, APIError(error_msg, response.status_code, details)
 
     # Обрабатываем success response
+    logger.info("API request successful")
     return data, None
 
 
@@ -81,8 +88,18 @@ def api_get(endpoint: str):
 
 def api_post(endpoint: str, payload: dict):
     url = f"{API_URL.rstrip('/')}/{endpoint.lstrip('/')}"
+    logger.info(f"Making POST request to: {url}")
+    logger.info(f"Payload: {payload}")
+
+    if not API_URL:
+        error_msg = "API_URL is not configured"
+        logger.error(error_msg)
+        return None, APIError(error_msg)
+
     try:
         response = requests.post(url, json=payload, timeout=TIMEOUT)
+        logger.info(f"Response status: {response.status_code}")
+        logger.info(f"Response content: {response.text[:500]}")
         return _process_response(response)
     except Exception as e:
         log_data = {

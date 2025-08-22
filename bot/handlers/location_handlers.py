@@ -156,7 +156,7 @@ def register_handlers(bot: TeleBot):
             venue_parts = []
         elif message.content_type == "venue":
             latitude = message.venue.location.latitude
-            longitude = message.venue.venue.location.longitude
+            longitude = message.venue.location.longitude
             venue_parts = []
             if message.venue.title:
                 venue_parts.append(message.venue.title)
@@ -270,12 +270,14 @@ def register_handlers(bot: TeleBot):
             "description": data["description"],
             "latitude": data["latitude"],
             "longitude": data["longitude"],
-            "tag_ids": selected_tags
+            "tag_ids": [int(tag_id) for tag_id in selected_tags] if selected_tags else []
         }
 
+        logger.info(f"Creating location with tags: {payload}")
         result, e = api_post("location/add", payload)
 
         if e:
+            logger.error(f"Error creating location with tags: {e}")
             handle_api_error(bot, message.chat.id)
             return
 
@@ -288,12 +290,15 @@ def register_handlers(bot: TeleBot):
             "telegram_id": message.from_user.id,
             "description": data["description"],
             "latitude": data["latitude"],
-            "longitude": data["longitude"]
+            "longitude": data["longitude"],
+            "tag_ids": []
         }
 
+        logger.info(f"Creating location without tags: {payload}")
         result, e = api_post("location/add", payload)
 
         if e:
+            logger.error(f"Error creating location without tags: {e}")
             handle_api_error(bot, message.chat.id)
             return
 
