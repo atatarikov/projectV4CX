@@ -46,6 +46,11 @@ def register_handlers(bot: TeleBot):
     @bot.callback_query_handler(func=lambda call: call.data == "locations")
     def locations_menu(call: CallbackQuery):
         bot.answer_callback_query(call.id)
+
+        logger.info(f"User {call.from_user.id} opening locations menu")
+        logger.info(
+            f"User data: id={call.from_user.id}, username={call.from_user.username}, first_name={call.from_user.first_name}")
+
         bot.send_message(
             call.message.chat.id,
             "Что ты хочешь сделать с локациями?",
@@ -258,14 +263,18 @@ def register_handlers(bot: TeleBot):
         bot.answer_callback_query(call.id)
 
         tag_id = int(call.data.split("_")[-1])
+        logger.info(f"User {call.from_user.id} toggling tag {tag_id}")
 
         with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
             selected_tags = data.get("selected_tags", [])
+            logger.info(f"Current selected tags: {selected_tags}")
 
             if tag_id in selected_tags:
                 selected_tags.remove(tag_id)
+                logger.info(f"Removed tag {tag_id}")
             else:
                 selected_tags.append(tag_id)
+                logger.info(f"Added tag {tag_id}")
 
             data["selected_tags"] = selected_tags
 
@@ -284,8 +293,12 @@ def register_handlers(bot: TeleBot):
         """Завершение выбора тегов и создание локации"""
         bot.answer_callback_query(call.id)
 
+        logger.info(f"User {call.from_user.id} finishing tag selection")
+
         with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
             selected_tags = data.get("selected_tags", [])
+            logger.info(f"Final selected tags: {selected_tags}")
+            logger.info(f"Location data: {data}")
 
             # Создаем локацию с тегами
             create_location_with_tags(bot, call.message, data, selected_tags)
@@ -295,7 +308,10 @@ def register_handlers(bot: TeleBot):
         """Пропуск выбора тегов"""
         bot.answer_callback_query(call.id)
 
+        logger.info(f"User {call.from_user.id} skipping tag selection")
+
         with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
+            logger.info(f"Location data without tags: {data}")
             # Создаем локацию без тегов
             create_location_without_tags(bot, call.message, data)
 
@@ -347,6 +363,8 @@ def register_handlers(bot: TeleBot):
 
     def show_success_message(bot, message, data):
         """Показать сообщение об успешном создании локации"""
+        logger.info(f"Showing success message for user {message.from_user.id}")
+
         training_stage = get_training_stage(
             bot, message.from_user, message.chat.id)
 

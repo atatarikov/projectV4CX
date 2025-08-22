@@ -217,6 +217,9 @@ def get_or_create_user(tg_user: User) -> Tuple[Optional[int], Optional[str]]:
     Возвращает:
         tuple: (UserData, None) при успехе или (None, error) при ошибке
     """
+    logger.info(
+        f"Getting or creating user: telegram_id={tg_user.id}, username={tg_user.username}, first_name={tg_user.first_name}")
+
     # 1. Запрашиваем данные через API
     api_response, error = api_post(
         "user/add",
@@ -256,7 +259,10 @@ def get_or_create_user(tg_user: User) -> Tuple[Optional[int], Optional[str]]:
 
 def get_all_tags():
     """Получить все доступные теги"""
-    return api_get("tags")
+    logger.info("Getting all tags from API")
+    result = api_get("tags")
+    logger.info(f"Tags API result: {result}")
+    return result
 
 
 def add_location_with_tags(location_data):
