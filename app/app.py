@@ -20,7 +20,8 @@ DB_URI = os.getenv("DB_URI")
 if DB_URI:
     app.config["SQLALCHEMY_DATABASE_URI"] = DB_URI
 else:
-    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(basedir, "data.db")
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + \
+        os.path.join(basedir, "data.db")
 
 default_sqlite_uri = f"sqlite:///{os.path.join(basedir, 'data.db')}"
 
@@ -41,7 +42,7 @@ if mysql_db:
 
 # Use DB_URI env, else MySQL if configured, else SQLite
 app.config["SQLALCHEMY_DATABASE_URI"] = (
-        os.getenv("DB_URI") or mysql_uri or default_sqlite_uri
+    os.getenv("DB_URI") or mysql_uri or default_sqlite_uri
 )
 
 # TODO
@@ -55,11 +56,13 @@ migrate = Migrate(app, db)
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    telegram_id = db.Column(db.BigInteger, unique=True, nullable=False, index=True)
+    telegram_id = db.Column(db.BigInteger, unique=True,
+                            nullable=False, index=True)
     username = db.Column(db.String(255))
     first_name = db.Column(db.String(255))
     training_stage = db.Column(db.Integer, nullable=False, default=0)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
@@ -76,7 +79,8 @@ class Location(db.Model):
         db.Integer, db.ForeignKey("user.id"), nullable=False, index=True
     )
     user = db.relationship("User", backref=db.backref("locations", lazy=True))
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
@@ -88,9 +92,12 @@ class Group(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     group_link = db.Column(db.String(255), unique=True, nullable=False)
     title = db.Column(db.Text, nullable=False)
-    admin_user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    admin_user = db.relationship("User", backref=db.backref("admin_groups", lazy=True))
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    admin_user_id = db.Column(
+        db.Integer, db.ForeignKey("user.id"), nullable=False)
+    admin_user = db.relationship(
+        "User", backref=db.backref("admin_groups", lazy=True))
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
@@ -109,7 +116,8 @@ class UserGroup(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     group_id = db.Column(db.Integer, db.ForeignKey("group.id"), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(
         db.DateTime,
         default=lambda: datetime.now(timezone.utc),
@@ -224,7 +232,8 @@ def add_user():
     user = User.query.filter_by(telegram_id=telegram_id).first()
     if user:
         return success_response(
-            "Пользователь уже существует.", {"training_stage": user.training_stage}, 201
+            "Пользователь уже существует.", {
+                "training_stage": user.training_stage}, 201
         )
 
     try:
@@ -260,7 +269,8 @@ def update_training_stage():
         user.training_stage = new_stage
         db.session.commit()
         return success_response(
-            "Стадия обучения обновлена", {"training_stage": user.training_stage}
+            "Стадия обучения обновлена", {
+                "training_stage": user.training_stage}
         )
     except Exception as e:
         db.session.rollback()
@@ -281,7 +291,8 @@ def get_user_groups(telegram_id):
             .all()
         )
         return success_response(
-            "Группы пользователя получены", group_schema.dump(groups, many=True)
+            "Группы пользователя получены", group_schema.dump(
+                groups, many=True)
         )
     except Exception as e:
         return error_response("Ошибка при получении групп пользователя", 500, str(e))
@@ -328,7 +339,8 @@ def leave_group(group_id):
     if not user:
         return error_response("Пользователь не найден", 404)
 
-    user_group = UserGroup.query.filter_by(group_id=group_id, user_id=user.id).first()
+    user_group = UserGroup.query.filter_by(
+        group_id=group_id, user_id=user.id).first()
     if not user_group:
         return error_response("Пользователь не состоит в группе", 404)
 
@@ -356,7 +368,8 @@ def get_admin_groups(telegram_id):
     try:
         admin_groups = user.admin_groups
         return success_response(
-            "Группы администратора получены", group_schema.dump(admin_groups, many=True)
+            "Группы администратора получены", group_schema.dump(
+                admin_groups, many=True)
         )
     except Exception as e:
         return error_response("Ошибка при получении групп администратора", 500, str(e))
@@ -377,11 +390,13 @@ def create_group():
 
     try:
         group_link = generate_unique_group_code(title)
-        new_group = Group(group_link=group_link, title=title, admin_user_id=user.id)
+        new_group = Group(group_link=group_link,
+                          title=title, admin_user_id=user.id)
         db.session.add(new_group)
         db.session.commit()
         return success_response(
-            f'Группа "{title}" создана успешно', {"group_link": group_link}, 201
+            f'Группа "{title}" создана успешно', {
+                "group_link": group_link}, 201
         )
     except Exception as e:
         db.session.rollback()
@@ -464,7 +479,8 @@ def get_user_locations(telegram_id):
 
         locations = user.locations
         return success_response(
-            "Локации пользователя получены", location_schema.dump(locations, many=True)
+            "Локации пользователя получены", location_schema.dump(
+                locations, many=True)
         )
 
     except Exception as e:
@@ -483,7 +499,8 @@ def delete_location(location_id):
     if not user:
         return error_response("Пользователь не найден", 404)
 
-    location = Location.query.filter_by(id=location_id, user_id=user.id).first()
+    location = Location.query.filter_by(
+        id=location_id, user_id=user.id).first()
     if not location:
         return success_response(
             "Локация не найдена (она может быть уже удалена или не принадлежит вам)", 203
@@ -517,16 +534,22 @@ def check_invite_code(invite_code):
 
 @app.route("/api/all-map-data", methods=["GET"])
 def all_map_data():
-    # Get user filter from query parameter
-    user_id = request.args.get('user_id', type=int)
-    
-    if user_id:
-        # Filter locations by specific user
-        locations = Location.query.filter_by(user_id=user_id).all()
+    # Get user filter from query parameter - support multiple user IDs
+    user_ids = request.args.getlist('user_id')
+
+    if user_ids:
+        # Convert string IDs to integers and filter locations by multiple users
+        try:
+            user_id_list = [int(uid) for uid in user_ids]
+            locations = Location.query.filter(
+                Location.user_id.in_(user_id_list)).all()
+        except (ValueError, TypeError):
+            # If there's an error parsing user IDs, return all locations
+            locations = Location.query.all()
     else:
         # Get all locations
         locations = Location.query.all()
-    
+
     result = []
     # TODO
     # т.к. логин (юзернейм может быть скрыт, то на карте нужно вывести хотябы имя, или так и написать "тебя не смогут написать...")
@@ -556,14 +579,14 @@ def get_users():
     try:
         users = User.query.all()
         user_list = []
-        
+
         for user in users:
             user_list.append({
                 "id": user.telegram_id,
                 "first_name": user.first_name,
                 "username": user.username
             })
-        
+
         return success_response("Users retrieved successfully", user_list)
     except Exception as e:
         return error_response("Error retrieving users", 500, str(e))

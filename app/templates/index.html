@@ -177,7 +177,7 @@
           max-width: 300px;
           display: none;
         }
-        
+
         .user-filter {
           position: absolute;
           top: 10px;
@@ -190,7 +190,14 @@
           box-shadow: 0 0 5px rgba(0,0,0,0.3);
           min-width: 200px;
         }
-        
+
+        .user-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 5px;
+          text-align: center;
+        }
+
         .user-filter select {
           width: 100%;
           padding: 8px;
@@ -198,15 +205,33 @@
           border-radius: 4px;
           font-size: 14px;
           background: white;
+          min-height: 100px;
         }
-        
+
+        .user-filter select option {
+          padding: 4px 8px;
+          margin: 2px 0;
+        }
+
+        .user-filter select option:checked {
+          background: #1e90ff;
+          color: white;
+        }
+
         .user-filter label {
           display: block;
           margin-bottom: 5px;
           font-weight: bold;
           color: #333;
         }
-        
+
+        .user-filter .instructions {
+          font-size: 11px;
+          color: #888;
+          margin-bottom: 8px;
+          font-style: italic;
+        }
+
         .clear-filter {
           margin-top: 8px;
           padding: 5px 10px;
@@ -218,7 +243,7 @@
           font-size: 12px;
           width: 100%;
         }
-        
+
         .clear-filter:hover {
           background: #d32f2f;
         }
@@ -229,10 +254,12 @@
 <div class="theme-toggle" onclick="toggleTheme()">🌗 Сменить тему</div>
 <div class="notification" id="notification"></div>
 <div class="user-filter">
-    <label for="userSelect">Фильтр по пользователю:</label>
-    <select id="userSelect" onchange="filterByUser()">
+    <label for="userSelect">Фильтр по пользователям (множественный выбор):</label>
+    <div class="instructions">Используйте Ctrl+Click (Cmd+Click на Mac) для выбора нескольких пользователей</div>
+    <select id="userSelect" multiple onchange="filterByUser()">
         <option value="">Все пользователи</option>
     </select>
+    <div class="selection-counter" id="selectionCounter">Выбрано: 0 пользователей</div>
     <button class="clear-filter" onclick="clearFilter()">Очистить фильтр</button>
 </div>
 <div id="map"></div>
@@ -359,17 +386,19 @@
       }
 
       // Загрузка точек
-      async function loadMapData(userId = null) {
+      async function loadMapData(userIds = null) {
         try {
           // Clear existing markers
           clearMarkers();
-          
+
           // Build URL with filter if specified
           let url = '/api/all-map-data';
-          if (userId) {
-            url += `?user_id=${userId}`;
+          if (userIds && userIds.length > 0) {
+            // Add multiple user IDs as query parameters
+            const queryParams = userIds.map(id => `user_id=${id}`).join('&');
+            url += `?${queryParams}`;
           }
-          
+
           const response = await fetch(url);
           const data = await response.json();
 
@@ -378,6 +407,14 @@
 
           for (const loc of data.locations) {
             console.log(loc);
+
+            // Check if this location should be displayed based on user filter
+            if (userIds && userIds.length > 0) {
+              // If filtering is active, only show locations from selected users
+              if (!userIds.includes(loc.user_id.toString())) {
+                continue; // Skip this location if user is not in the filter
+              }
+            }
 
             const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
             const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
@@ -423,7 +460,7 @@
         try {
           const response = await fetch('/api/users');
           const data = await response.json();
-          
+
           if (data.status === 'success') {
             allUsers = data.data;
             populateUserFilter();
@@ -436,12 +473,12 @@
       // Populate the user filter dropdown
       function populateUserFilter() {
         const select = document.getElementById('userSelect');
-        
+
         // Clear existing options except the first one
         while (select.children.length > 1) {
           select.removeChild(select.lastChild);
         }
-        
+
         // Add user options
         allUsers.forEach(user => {
           const option = document.createElement('option');
@@ -454,19 +491,38 @@
       // Filter map by user
       function filterByUser() {
         const select = document.getElementById('userSelect');
-        const selectedUserId = select.value;
-        
-        if (selectedUserId) {
-          loadMapData(parseInt(selectedUserId));
+        const selectedUserIds = Array.from(select.options).filter(option => option.selected).map(option => option.value);
+
+        // Update selection counter
+        updateSelectionCounter(selectedUserIds.length);
+
+        if (selectedUserIds.length === 0) {
+          loadMapData(); // Load all locations if no users are selected
         } else {
-          loadMapData(); // Load all locations
+          loadMapData(selectedUserIds);
+        }
+      }
+
+      // Update the selection counter display
+      function updateSelectionCounter(count) {
+        const counter = document.getElementById('selectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 пользователей';
+        } else if (count === 1) {
+          counter.textContent = 'Выбран: 1 пользователь';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} пользователя`;
+        } else {
+          counter.textContent = `Выбрано: ${count} пользователей`;
         }
       }
 
       // Clear filter and show all locations
       function clearFilter() {
         const select = document.getElementById('userSelect');
-        select.value = '';
+        // Clear all selected options
+        Array.from(select.options).forEach(option => option.selected = false);
+        updateSelectionCounter(0);
         loadMapData();
       }
 
@@ -481,6 +537,7 @@
       // Make functions globally available
       window.filterByUser = filterByUser;
       window.clearFilter = clearFilter;
+      window.updateSelectionCounter = updateSelectionCounter;
 
       // Геолокация пользователя
       map.locate({ setView: true, maxZoom: 15 });
