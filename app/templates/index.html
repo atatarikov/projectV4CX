@@ -2123,6 +2123,7 @@
       // Загрузка точек
       async function loadMapData(userIds = null, groupIds = null, tagIds = null) {
         console.log('loadMapData called with:', { userIds, groupIds, tagIds });
+        console.log('loadMapData: Starting to load map data...');
         try {
           // Clear existing markers
           clearMarkers();
@@ -2136,40 +2137,131 @@
             console.log('Filtering by user IDs:', userIds);
             const userParams = userIds.map(id => `user_id=${id}`);
             queryParams = queryParams.concat(userParams);
+            console.log('loadMapData: Adding user filter parameters:', userParams);
           }
 
           if (groupIds && groupIds.length > 0) {
             // Add multiple group IDs as query parameters
             const groupParams = groupIds.map(id => `group_id=${id}`);
             queryParams = queryParams.concat(groupParams);
+            console.log('loadMapData: Adding group filter parameters:', groupParams);
           }
 
           if (tagIds && tagIds.length > 0) {
             // Add multiple tag IDs as query parameters
             const tagParams = tagIds.map(id => `tag_id=${id}`);
             queryParams = queryParams.concat(tagParams);
+            console.log('loadMapData: Adding tag filter parameters:', tagParams);
           }
 
           if (queryParams.length > 0) {
             url += `?${queryParams.join('&')}`;
+            console.log('loadMapData: Final URL with filters:', url);
+          } else {
+            console.log('loadMapData: No filters applied, loading all locations');
+            console.log('loadMapData: Final URL without filters:', url);
           }
 
           const response = await fetch(url);
           const data = await response.json();
 
           // debug
-          console.log(data);
+          console.log('API response:', data);
+          console.log('URL requested:', url);
+          console.log('Number of locations received:', data.locations ? data.locations.length : 0);
+
+          if (!data.locations) {
+            console.warn('loadMapData: No locations array in API response');
+            return;
+          }
+
+          if (data.locations.length === 0) {
+            console.log('loadMapData: API returned 0 locations');
+            return;
+          }
 
           for (const loc of data.locations) {
-            console.log(loc);
+            console.log('Processing location:', {
+              id: loc.id,
+              description: loc.description,
+              user_id: loc.user_id,
+              username: loc.username,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              tags: loc.tags,
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
+
+            // Validate location data
+            if (!loc.latitude || !loc.longitude) {
+              console.warn('Skipping location with invalid coordinates:', loc);
+              continue;
+            }
 
             // Check if this location should be displayed based on user filter
             if (userIds && userIds.length > 0) {
               // If filtering is active, only show locations from selected users
               if (!userIds.includes(loc.user_id.toString())) {
+                console.log('Skipping location due to user filter:', {
+                  location_user_id: loc.user_id,
+                  selected_user_ids: userIds,
+                  location_description: loc.description
+                });
                 continue; // Skip this location if user is not in the filter
+              } else {
+                console.log('Location passed user filter:', {
+                  location_user_id: loc.user_id,
+                  selected_user_ids: userIds,
+                  location_description: loc.description
+                });
               }
             }
+
+            // Check if this location should be displayed based on tag filter
+            if (tagIds && tagIds.length > 0) {
+              // If filtering is active, only show locations with selected tags
+              const locationTagIds = loc.tags ? loc.tags.map(tag => tag.id.toString()) : [];
+              const hasMatchingTag = tagIds.some(tagId => locationTagIds.includes(tagId.toString()));
+
+              if (!hasMatchingTag) {
+                console.log('Skipping location due to tag filter:', {
+                  location_tag_ids: locationTagIds,
+                  selected_tag_ids: tagIds,
+                  location_description: loc.description
+                });
+                continue; // Skip this location if it doesn't have matching tags
+              } else {
+                console.log('Location passed tag filter:', {
+                  location_tag_ids: locationTagIds,
+                  selected_tag_ids: tagIds,
+                  location_description: loc.description
+                });
+              }
+            }
+
+            // Note: Group filtering is handled on the backend
+            if (groupIds && groupIds.length > 0) {
+              console.log('Location passed group filter (backend filtered):', {
+                location_user_id: loc.user_id,
+                selected_group_ids: groupIds,
+                location_description: loc.description
+              });
+            }
+
+            console.log('Location passed all filters, proceeding to add marker:', {
+              location_description: loc.description,
+              location_user_id: loc.user_id,
+              location_tags: loc.tags,
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
 
             const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
             const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
@@ -2187,6 +2279,22 @@
 
             const marker = L.marker([loc.latitude, loc.longitude], { icon: avatarIcon }).addTo(map);
             currentMarkers.push(marker); // Store marker for later removal
+
+            console.log('Added marker for location:', {
+              id: loc.id,
+              description: loc.description,
+              user_id: loc.user_id,
+              username: loc.username,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              tags: loc.tags,
+              marker_index: currentMarkers.length - 1,
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
 
             // Create popup with tags
             let tagsHtml = '';
@@ -2215,7 +2323,10 @@
             `;
             marker.bindPopup(popup);
           }
+
+          console.log('loadMapData: Finished adding markers. Total markers on map:', currentMarkers.length);
         } catch (e) {
+          console.error('loadMapData: Error loading map data:', e);
           showNotification('Не удалось загрузить данные карты', true);
           console.log(e);
         }
@@ -2333,7 +2444,7 @@
           checkbox.type = 'checkbox';
           checkbox.id = `tag_${tag.id}`;
           checkbox.value = tag.id;
-          checkbox.onchange = filterByTag;
+          checkbox.onchange = updateTagSelection;
 
           const label = document.createElement('label');
           label.htmlFor = `tag_${tag.id}`;
@@ -2361,7 +2472,7 @@
           checkbox.checked = selectAllCheckbox.checked;
         });
 
-        filterByUser();
+        updateUserSelection();
       }
 
       // Toggle select all groups
@@ -2373,7 +2484,7 @@
           checkbox.checked = selectAllGroupsCheckbox.checked;
         });
 
-        filterByGroup();
+        updateGroupSelection();
       }
 
       // Toggle select all tags
@@ -2385,7 +2496,7 @@
           checkbox.checked = selectAllTagsCheckbox.checked;
         });
 
-        filterByTag();
+        updateTagSelection();
       }
 
       // Filter map by user
@@ -2609,10 +2720,12 @@
 
       // Clear all markers from the map
       function clearMarkers() {
+        console.log('Clearing markers. Current count:', currentMarkers.length);
         currentMarkers.forEach(marker => {
           map.removeLayer(marker);
         });
         currentMarkers = [];
+        console.log('Markers cleared. New count:', currentMarkers.length);
       }
 
       // Make functions globally available
@@ -3280,6 +3393,16 @@
           counter.textContent = `Выбрано: ${checkboxes.length} пользователей`;
         }
         updateSelectAllUsersState();
+
+        // Auto-update map when user selection changes
+        const selectedUsers = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after user selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Update group selection counter
@@ -3290,6 +3413,16 @@
           counter.textContent = `Выбрано: ${checkboxes.length} групп`;
         }
         updateSelectAllGroupsState();
+
+        // Auto-update map when group selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after group selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Update tag selection counter
@@ -3300,6 +3433,16 @@
           counter.textContent = `Выбрано: ${checkboxes.length} тегов`;
         }
         updateSelectAllTagsState();
+
+        // Auto-update map when tag selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(checkboxes).map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after tag selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Toggle select all users
@@ -3423,27 +3566,44 @@
       function applyUserFilter() {
         const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
           .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
 
         console.log('Selected users:', selectedUsers);
         console.log('User checkboxes:', document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'));
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
 
-        loadMapData(selectedUsers, [], []);
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Apply group filter
       function applyGroupFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
         const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
           .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
 
-        loadMapData([], selectedGroups, []);
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
+
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Apply tag filter
       function applyTagFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
         const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
           .map(checkbox => checkbox.value);
 
-        loadMapData([], [], selectedTags);
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
+
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
       }
 
       // Toggle unified filter collapse/expand
