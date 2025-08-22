@@ -2646,9 +2646,9 @@
         // ГЛОБАЛЬНО переопределяем дефолтный маркер
       L.Marker.prototype.options.icon = DefaultIcon;
 
-      let map, lightLayer, darkLayer, osmLayer, stadiamapsLayer;
-      let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot
-      const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM', 'stadiamaps'];
+      let map, lightLayer, darkLayer, osmLayer, stadiamapsLayer, jawgTerrainLayer;
+      let currentThemeIndex = 0; // 0: light, 1: dark, 2: hot, 3: stadiamaps, 4: jawg
+      const THEME_NAMES = ['Светлая', 'Тёмная', 'OSM', 'stadiamaps', 'Jawg.Terrain'];
       let currentMarkers = []; // Store current markers for easy removal
       let allUsers = []; // Store all users for the filter
       let allGroups = []; // Store all groups for the filter
@@ -2711,7 +2711,13 @@
         ext: 'png'
       });
 
-      const themes = [lightLayer, darkLayer, osmLayer, stadiamapsLayer];
+      jawgTerrainLayer = L.tileLayer('https://{s}.tile.jawg.io/jawg-terrain/{z}/{x}/{y}{r}.png?access-token=ktuImApdUem8NfVnJoWuPdbN1i3BUpen61GNKpkOiyH2WKLR1HZ8WbJUATAJDRl5', {
+        attribution: '&copy; <a href="http://jawg.io" title="Tiles Courtesy of Jawg Maps" target="_blank">&copy; <b>Jawg</b>Maps</a> &copy; <a href="https://www.openstreetmap.org" title="OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)." target="_blank">OpenStreetMap</a>',
+        minZoom: 0,
+        maxZoom: 22
+      });
+
+      const themes = [lightLayer, darkLayer, osmLayer, stadiamapsLayer, jawgTerrainLayer];
 
       // Всегда держим на карте один базовый слой
       function setTheme(index) {
@@ -2724,10 +2730,10 @@
         if (btn) btn.textContent = `🌗 Тема: ${THEME_NAMES[currentThemeIndex]} (нажми, чтобы сменить)`;
       }
 
-      // Стартуем со светлой темы
+      // Стартуем с OSM темы (индекс 2)
       setTheme(2);
 
-      // Кнопка переключения циклом: light → dark → hot → light ...
+      // Кнопка переключения циклом: Светлая → Тёмная → OSM → stadiamaps → Jawg.Terrain → Светлая ...
       function toggleTheme() {
         const next = (currentThemeIndex + 1) % themes.length;
         setTheme(next);
