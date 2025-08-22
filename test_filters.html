@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тест фильтров</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ccc; }
+        .checkbox-item { margin: 10px 0; }
+        button { margin: 10px 5px; padding: 10px; }
+        .result { margin: 10px 0; padding: 10px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>Тест фильтров пользователей</h1>
+
+    <div class="test-section">
+        <h3>Загрузка пользователей</h3>
+        <button onclick="loadUsers()">Загрузить пользователей</button>
+        <div id="usersResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Фильтр пользователей</h3>
+        <div id="userCheckboxes"></div>
+        <button onclick="applyFilter()">Применить фильтр</button>
+        <button onclick="clearFilter()">Очистить</button>
+        <div id="filterResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Отладка</h3>
+        <div id="debugInfo" class="result"></div>
+    </div>
+
+    <script>
+        let allUsers = [];
+
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users');
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    allUsers = data.data;
+                    document.getElementById('usersResult').innerHTML =
+                        `<strong>Загружено ${allUsers.length} пользователей:</strong><br>` +
+                        JSON.stringify(allUsers, null, 2);
+
+                    populateUserCheckboxes();
+                } else {
+                    document.getElementById('usersResult').innerHTML =
+                        `<strong>Ошибка:</strong> ${data.message}`;
+                }
+            } catch (e) {
+                document.getElementById('usersResult').innerHTML =
+                    `<strong>Ошибка сети:</strong> ${e.message}`;
+            }
+        }
+
+        function populateUserCheckboxes() {
+            const container = document.getElementById('userCheckboxes');
+            container.innerHTML = '';
+
+            allUsers.forEach(user => {
+                console.log('Creating checkbox for user:', user);
+
+                const checkboxItem = document.createElement('div');
+                checkboxItem.className = 'checkbox-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `user_${user.id}`;
+                checkbox.value = user.id;
+
+                const label = document.createElement('label');
+                label.htmlFor = `user_${user.id}`;
+                label.textContent = `${user.first_name || user.username || 'User'} (ID: ${user.id})`;
+
+                checkboxItem.appendChild(checkbox);
+                checkboxItem.appendChild(label);
+                container.appendChild(checkboxItem);
+            });
+        }
+
+        function applyFilter() {
+            const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+                .map(checkbox => checkbox.value);
+
+            console.log('Selected users:', selectedUsers);
+            console.log('User checkboxes:', document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'));
+
+            document.getElementById('filterResult').innerHTML =
+                `<strong>Выбранные пользователи:</strong><br>` +
+                `IDs: ${selectedUsers.join(', ')}<br>` +
+                `Количество: ${selectedUsers.length}`;
+
+            // Тестируем вызов loadMapData
+            testLoadMapData(selectedUsers);
+        }
+
+        function clearFilter() {
+            const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+            userCheckboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            document.getElementById('filterResult').innerHTML = 'Фильтр очищен';
+        }
+
+        function testLoadMapData(userIds) {
+            console.log('Testing loadMapData with:', { userIds });
+
+            // Строим URL для тестирования
+            let url = '/api/all-map-data';
+            let queryParams = [];
+
+            if (userIds && userIds.length > 0) {
+                console.log('Filtering by user IDs:', userIds);
+                const userParams = userIds.map(id => `user_id=${id}`);
+                queryParams = queryParams.concat(userParams);
+            }
+
+            if (queryParams.length > 0) {
+                url += `?${queryParams.join('&')}`;
+            }
+
+            console.log('Final URL:', url);
+
+            // Делаем запрос для проверки
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('debugInfo').innerHTML =
+                        `<strong>API Response:</strong><br>` +
+                        `URL: ${url}<br>` +
+                        `Количество локаций: ${data.locations ? data.locations.length : 0}<br>` +
+                        `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                })
+                .catch(e => {
+                    document.getElementById('debugInfo').innerHTML =
+                        `<strong>API Error:</strong> ${e.message}`;
+                });
+        }
+    </script>
+</body>
+</html>

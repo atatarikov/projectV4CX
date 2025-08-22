@@ -173,6 +173,14 @@ class UserSchema(Schema):
     updated_at = fields.DateTime()
 
 
+class TagSchema(Schema):
+    id = fields.Int()
+    name = fields.Str(required=True)
+    color = fields.Str()
+    created_at = fields.DateTime()
+    updated_at = fields.DateTime()
+
+
 class LocationSchema(Schema):
     id = fields.Int()
     latitude = fields.Float(required=True)
@@ -197,14 +205,6 @@ class UserGroupSchema(Schema):
     id = fields.Int()
     group_id = fields.Int()
     user_id = fields.Int()
-    created_at = fields.DateTime()
-    updated_at = fields.DateTime()
-
-
-class TagSchema(Schema):
-    id = fields.Int()
-    name = fields.Str(required=True)
-    color = fields.Str()
     created_at = fields.DateTime()
     updated_at = fields.DateTime()
 
@@ -525,6 +525,7 @@ def add_location():
 
     app.logger.info(
         f"Adding location: telegram_id={telegram_id}, lat={latitude}, lng={longitude}, tags={tag_ids}")
+    app.logger.info(f"Request data: {data}")
 
     if not all([telegram_id, latitude, longitude, description]):
         return error_response("Отсутствуют обязательные поля")
@@ -546,7 +547,8 @@ def add_location():
             tag_ids = [int(tid) for tid in tag_ids if tid is not None]
             existing_tags = Tag.query.filter(Tag.id.in_(tag_ids)).all()
             existing_tag_ids = [tag.id for tag in existing_tags]
-            missing_tag_ids = [tid for tid in tag_ids if tid not in existing_tag_ids]
+            missing_tag_ids = [
+                tid for tid in tag_ids if tid not in existing_tag_ids]
             if missing_tag_ids:
                 app.logger.warning(f"Tags not found: {missing_tag_ids}")
                 # Продолжаем без отсутствующих тегов
@@ -569,7 +571,7 @@ def add_location():
         if tag_ids and isinstance(tag_ids, list):
             for tag_id in tag_ids:
                 try:
-                    tag_id = int(tag_id)
+                    # tag_id уже преобразован в int выше
                     # Проверяем, существует ли тег
                     tag = Tag.query.get(tag_id)
                     if tag:
@@ -582,8 +584,8 @@ def add_location():
                             f"Added tag {tag.name} to location {new_location.id}")
                     else:
                         app.logger.warning(f"Tag with ID {tag_id} not found")
-                except (ValueError, TypeError) as e:
-                    app.logger.warning(f"Invalid tag_id: {tag_id}, error: {e}")
+                except Exception as e:
+                    app.logger.warning(f"Error adding tag {tag_id}: {e}")
                     continue
 
         db.session.commit()

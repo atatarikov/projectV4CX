@@ -2122,6 +2122,7 @@
 
       // Загрузка точек
       async function loadMapData(userIds = null, groupIds = null, tagIds = null) {
+        console.log('loadMapData called with:', { userIds, groupIds, tagIds });
         try {
           // Clear existing markers
           clearMarkers();
@@ -2132,6 +2133,7 @@
 
           if (userIds && userIds.length > 0) {
             // Add multiple user IDs as query parameters
+            console.log('Filtering by user IDs:', userIds);
             const userParams = userIds.map(id => `user_id=${id}`);
             queryParams = queryParams.concat(userParams);
           }
@@ -2227,6 +2229,7 @@
 
           if (data.status === 'success') {
             allUsers = data.data;
+            console.log('Loaded users:', allUsers);
             populateUserFilter();
           }
         } catch (e) {
@@ -3180,18 +3183,19 @@
         container.innerHTML = '';
 
         allUsers.forEach(user => {
+          console.log('Creating checkbox for user:', user);
           const checkboxItem = document.createElement('div');
           checkboxItem.className = 'checkbox-item';
 
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
-          checkbox.id = `user_${user.telegram_id}`;
-          checkbox.value = user.telegram_id;
+          checkbox.id = `user_${user.id}`;
+          checkbox.value = user.id;
           checkbox.onchange = () => updateUserSelection();
 
           const label = document.createElement('label');
-          label.htmlFor = `user_${user.telegram_id}`;
-          label.textContent = user.first_name || user.username || `User ${user.telegram_id}`;
+          label.htmlFor = `user_${user.id}`;
+          label.textContent = user.first_name || user.username || `User ${user.id}`;
 
           checkboxItem.appendChild(checkbox);
           checkboxItem.appendChild(label);
@@ -3419,6 +3423,9 @@
       function applyUserFilter() {
         const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
           .map(checkbox => checkbox.value);
+
+        console.log('Selected users:', selectedUsers);
+        console.log('User checkboxes:', document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'));
 
         loadMapData(selectedUsers, [], []);
       }
