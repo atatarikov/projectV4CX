@@ -299,7 +299,7 @@ def register_handlers(bot: TeleBot):
             logger.info(f"Location data: {data}")
 
             # Создаем локацию с тегами
-            create_location_with_tags(bot, call.message, data, selected_tags)
+            create_location_with_tags(bot, call, data, selected_tags)
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_skip")
     def skip_tag_selection(call: CallbackQuery):
@@ -311,14 +311,14 @@ def register_handlers(bot: TeleBot):
         with bot.retrieve_data(call.from_user.id, call.message.chat.id) as data:
             logger.info(f"Location data without tags: {data}")
             # Создаем локацию без тегов
-            create_location_without_tags(bot, call.message, data)
+            create_location_without_tags(bot, call, data)
 
-    def create_location_with_tags(bot, message, data, selected_tags):
+    def create_location_with_tags(bot, call, data, selected_tags):
         """Создание локации с выбранными тегами"""
         payload = {
-            "telegram_id": message.from_user.id,
-            "username": message.from_user.username,
-            "first_name": message.from_user.first_name,
+            "telegram_id": call.from_user.id,
+            "username": call.from_user.username,
+            "first_name": call.from_user.first_name,
             "description": data["description"],
             "latitude": data["latitude"],
             "longitude": data["longitude"],
@@ -330,18 +330,18 @@ def register_handlers(bot: TeleBot):
 
         if e:
             logger.error(f"Error creating location with tags: {e}")
-            handle_api_error(bot, message.chat.id)
+            handle_api_error(bot, call.message.chat.id)
             return
 
         # Показываем успешное сообщение
-        show_success_message(bot, message, data)
+        show_success_message(bot, call, data)
 
-    def create_location_without_tags(bot, message, data):
+    def create_location_without_tags(bot, call, data):
         """Создание локации без тегов"""
         payload = {
-            "telegram_id": message.from_user.id,
-            "username": message.from_user.username,
-            "first_name": message.from_user.first_name,
+            "telegram_id": call.from_user.id,
+            "username": call.from_user.username,
+            "first_name": call.from_user.first_name,
             "description": data["description"],
             "latitude": data["latitude"],
             "longitude": data["longitude"],
@@ -353,43 +353,43 @@ def register_handlers(bot: TeleBot):
 
         if e:
             logger.error(f"Error creating location without tags: {e}")
-            handle_api_error(bot, message.chat.id)
+            handle_api_error(bot, call.message.chat.id)
             return
 
         # Показываем успешное сообщение
-        show_success_message(bot, message, data)
+        show_success_message(bot, call, data)
 
-    def show_success_message(bot, message, data):
+    def show_success_message(bot, call, data):
         """Показать сообщение об успешном создании локации"""
-        logger.info(f"Showing success message for user {message.from_user.id}")
+        logger.info(f"Showing success message for user {call.from_user.id}")
 
         training_stage = get_training_stage(
-            bot, message.from_user, message.chat.id)
+            bot, call.from_user, call.message.chat.id)
 
         if training_stage < FINAL_STAGE_TRAINING:
             if training_stage < 3:
                 training_stage = 3
                 training_stage, error = update_training_stage(
-                    bot, message.from_user.id, training_stage, message.chat.id
+                    bot, call.from_user.id, training_stage, call.message.chat.id
                 )
                 if error:
                     return
             bot.send_message(
-                message.chat.id,
+                call.message.chat.id,
                 text=main_message(training_stage).format(
-                    first_name=message.from_user.first_name
+                    first_name=call.from_user.first_name
                 ),
                 reply_markup=main_menu_keyboard(
-                    bot, message.from_user, message.chat.id
+                    bot, call.from_user, call.message.chat.id
                 ),
             )
-            bot.delete_state(message.from_user.id, message.chat.id)
+            bot.delete_state(call.from_user.id, call.message.chat.id)
             return
 
         bot.send_message(
-            message.chat.id,
+            call.message.chat.id,
             ("✅Локация успешно добавлена\nМожешь добавить еще точки 🤗"),
-            reply_markup=add_another_location(message.from_user),
+            reply_markup=add_another_location(call.from_user),
         )
 
-        bot.delete_state(message.from_user.id, message.chat.id)
+        bot.delete_state(call.from_user.id, call.message.chat.id)
