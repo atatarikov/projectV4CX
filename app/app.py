@@ -55,9 +55,6 @@ db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 
 
-
-
-
 class User(db.Model):
     __tablename__ = 'user'
 
@@ -329,7 +326,8 @@ def add_user_to_global_group(user_id):
     Add a user to the global group
     """
     try:
-        global_group = db.session.query(Group).filter_by(group_link="global").first()
+        global_group = db.session.query(
+            Group).filter_by(group_link="global").first()
         if global_group:
             # Check if user is already in the group
             existing_membership = db.session.query(UserGroup).filter_by(
