@@ -332,7 +332,7 @@ def register_handlers(bot: TeleBot):
                 )
             else:
                 # Создаем новую локацию с тегами
-            create_location_with_tags(bot, call, data, selected_tags)
+                create_location_with_tags(bot, call, data, selected_tags)
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_skip")
     def skip_tag_selection(call: CallbackQuery):
@@ -365,7 +365,7 @@ def register_handlers(bot: TeleBot):
                 )
             else:
                 # Создаем новую локацию без тегов
-            create_location_without_tags(bot, call, data)
+                create_location_without_tags(bot, call, data)
 
     def create_location_with_tags(bot, call, data, selected_tags):
         """Создание локации с выбранными тегами"""
