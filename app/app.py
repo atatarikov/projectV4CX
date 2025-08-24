@@ -5,6 +5,7 @@ from flask_sqlalchemy import SQLAlchemy
 from marshmallow import Schema, fields
 from flask_migrate import Migrate
 import os
+import logging
 from sqlalchemy.exc import IntegrityError
 from slugify import slugify
 from datetime import datetime, timezone
@@ -14,6 +15,24 @@ from sqlalchemy import text
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 basedir = os.path.abspath(os.path.dirname(__file__))
+
+# Настройка логирования
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+
+# Включаем логирование SQLAlchemy
+logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+logging.getLogger('sqlalchemy.pool').setLevel(logging.DEBUG)
+logging.getLogger('sqlalchemy.dialects').setLevel(logging.DEBUG)
+
+# Включаем логирование Flask
+logging.getLogger('werkzeug').setLevel(logging.DEBUG)
+
+# Создаем логгер для приложения
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
 
 SHARED_STORAGE_PATH = os.getenv("SHARED_STORAGE_PATH", "./storage")
 
@@ -38,13 +57,29 @@ mysql_uri = ""
 if mysql_db:
     mysql_uri = (
         f"mysql+pymysql://{quote_plus(mysql_user)}:{quote_plus(mysql_pass)}"
-        f"@{mysql_host}:{mysql_port}/{mysql_db}?charset=utf8mb4"
+        f"@{mysql_host}:{mysql_port}/{mysql_db}?charset=utf8mb4&collation=utf8mb4_unicode_ci&use_unicode=1"
     )
 
 # Use DB_URI env, else MySQL if configured, else SQLite
 app.config["SQLALCHEMY_DATABASE_URI"] = (
     os.getenv("DB_URI") or mysql_uri or default_sqlite_uri
 )
+
+logger.info(f"Database URI: {app.config['SQLALCHEMY_DATABASE_URI']}")
+
+# Дополнительные настройки для MySQL кодировки
+if mysql_uri and not os.getenv("DB_URI"):
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "connect_args": {
+            "charset": "utf8mb4",
+            "use_unicode": True,
+            "init_command": "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+        }
+    }
+    logger.info("MySQL encoding settings applied")
+    logger.info(f"MySQL URI: {mysql_uri}")
+else:
+    logger.info("Using default database configuration")
 
 # TODO
 # load_dotenv()
@@ -53,6 +88,11 @@ app.config["SQLALCHEMY_DATABASE_URI"] = (
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Отключаем tracking
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
+
+logger.info("Application initialized successfully")
+logger.info(f"Database URI: {app.config['SQLALCHEMY_DATABASE_URI']}")
+logger.info(
+    f"SQLAlchemy track modifications: {app.config['SQLALCHEMY_TRACK_MODIFICATIONS']}")
 
 
 class User(db.Model):
@@ -531,6 +571,7 @@ def delete_group(group_id):
 def add_location():
     data = request.get_json()
     if not data:
+        logger.error("No data in request")
         return error_response("Отсутствуют данные в запросе")
 
     telegram_id = data.get("telegram_id")
@@ -539,22 +580,29 @@ def add_location():
     description = data.get("description")
     tag_ids = data.get("tag_ids", [])  # Новое поле для тегов
 
-    app.logger.info(
+    logger.info(
         f"Adding location: telegram_id={telegram_id}, lat={latitude}, lng={longitude}, tags={tag_ids}")
-    app.logger.info(f"Request data: {data}")
+    logger.info(f"Request data: {data}")
 
     if not all([telegram_id, latitude, longitude, description]):
+        logger.error(
+            f"Missing required fields: telegram_id={telegram_id}, lat={latitude}, lng={longitude}, desc={description}")
         return error_response("Отсутствуют обязательные поля")
 
     try:
         latitude = float(latitude)
         longitude = float(longitude)
-    except (TypeError, ValueError):
+        logger.info(f"Parsed coordinates: lat={latitude}, lng={longitude}")
+    except (TypeError, ValueError) as e:
+        logger.error(f"Invalid coordinate format: {e}")
         return error_response("Неверный формат координат")
 
     user = db.session.query(User).filter_by(telegram_id=telegram_id).first()
     if not user:
+        logger.error(f"User {telegram_id} not found")
         return error_response("Пользователь не найден", 404)
+
+    logger.info(f"Found user: {user.first_name} (ID: {user.id})")
 
     # Проверяем, существуют ли теги
     if tag_ids and isinstance(tag_ids, list):
@@ -623,12 +671,14 @@ def add_location():
         else:
             location_data['tags'] = []
 
+        logger.info(
+            f"Successfully added location {new_location.id} with {len(tags_data) if location_with_tags.location_tags else 0} tags")
         return success_response(
             "Локация добавлена", location_data, 201
         )
     except Exception as e:
         db.session.rollback()
-        app.logger.error(f"Error adding location: {e}")
+        logger.error(f"Error adding location: {e}")
         return error_response("Ошибка при добавлении локации", 500, str(e))
 
 
@@ -637,21 +687,110 @@ def get_user_locations(telegram_id):
     """
     Получение списка локаций пользователя
     """
+    logger.info(f"Getting locations for user {telegram_id}")
+
     try:
         user = db.session.query(User).filter_by(
             telegram_id=telegram_id).first()
 
         if not user:
+            logger.error(f"User {telegram_id} not found")
             return error_response("Пользователь не найден", 404)
 
+        logger.info(f"Found user: {user.first_name} (ID: {user.id})")
         locations = user.locations
+        logger.info(f"Found {len(locations)} locations for user {user.id}")
+
+        # Логируем каждую локацию
+        for loc in locations:
+            logger.info(
+                f"Location {loc.id}: {loc.description} (lat: {loc.latitude}, lng: {loc.longitude})")
+
         return success_response(
             "Локации пользователя получены", location_schema.dump(
                 locations, many=True)
         )
 
     except Exception as e:
+        logger.error(
+            f"Error getting locations for user {telegram_id}: {str(e)}")
         return error_response("Ошибка при получении локаций", 500, str(e))
+
+
+@app.route("/api/location/<int:location_id>/update", methods=["PUT"])
+def update_location(location_id):
+    """Обновить локацию"""
+    logger.info(f"Updating location {location_id}")
+
+    data = request.get_json()
+    logger.info(f"Update data: {data}")
+
+    telegram_id = data.get("telegram_id")
+    if not telegram_id:
+        logger.error("Missing telegram_id in update request")
+        return error_response("Требуется telegram_id пользователя")
+
+    user = db.session.query(User).filter_by(telegram_id=telegram_id).first()
+    if not user:
+        logger.error(f"User not found for telegram_id: {telegram_id}")
+        return error_response("Пользователь не найден", 404)
+
+    location = db.session.query(Location).filter_by(
+        id=location_id, user_id=user.id).first()
+    if not location:
+        logger.error(f"Location {location_id} not found for user {user.id}")
+        return error_response(
+            "Локация не найдена (она может быть уже удалена или не принадлежит вам)", 203
+        )
+
+    logger.info(f"Found location: {location.description} (ID: {location.id})")
+    logger.info(
+        f"Current location data: lat={location.latitude}, lng={location.longitude}")
+
+    try:
+        # Обновляем поля локации
+        if "description" in data:
+            old_description = location.description
+            location.description = data["description"]
+            logger.info(
+                f"Updated description: '{old_description}' -> '{data['description']}'")
+
+        if "latitude" in data:
+            old_lat = location.latitude
+            location.latitude = data["latitude"]
+            logger.info(f"Updated latitude: {old_lat} -> {data['latitude']}")
+
+        if "longitude" in data:
+            old_lng = location.longitude
+            location.longitude = data["longitude"]
+            logger.info(f"Updated longitude: {old_lng} -> {data['longitude']}")
+
+        # Обновляем теги, если они переданы
+        if "tag_ids" in data:
+            logger.info(f"Updating tags: {data['tag_ids']}")
+            # Удаляем существующие теги
+            existing_tags = db.session.query(LocationTag).filter_by(
+                location_id=location_id).all()
+            for tag in existing_tags:
+                db.session.delete(tag)
+                logger.info(f"Deleted existing tag: {tag.tag_id}")
+
+            # Добавляем новые теги
+            for tag_id in data["tag_ids"]:
+                new_tag = LocationTag(location_id=location_id, tag_id=tag_id)
+                db.session.add(new_tag)
+                logger.info(f"Added new tag: {tag_id}")
+
+        location.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+
+        logger.info(f"Location {location_id} successfully updated")
+        return success_response(f"Локация {location_id} успешно обновлена")
+
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error updating location {location_id}: {str(e)}")
+        return error_response("Ошибка при обновлении локации", 500, str(e))
 
 
 @app.route("/api/location/<int:location_id>/delete", methods=["DELETE"])
@@ -660,7 +799,7 @@ def delete_location(location_id):
     telegram_id = data.get("telegram_id")
 
     if not telegram_id:
-        return error_response("Требуется telegram_id пользователя")
+        return error_response("Требуется telegram_id")
 
     user = db.session.query(User).filter_by(telegram_id=telegram_id).first()
     if not user:
@@ -865,8 +1004,12 @@ def get_tags():
     """
     Get all tags for the tag filter
     """
+    logger.info("Getting all tags")
+
     try:
         tags = db.session.query(Tag).all()
+        logger.info(f"Found {len(tags)} tags")
+
         tag_list = []
 
         for tag in tags:
@@ -881,17 +1024,27 @@ def get_tags():
                 "location_count": location_count
             })
 
+            logger.info(
+                f"Tag {tag.id}: {tag.name} (color: {tag.color}, locations: {location_count})")
+
+        logger.info("Tags retrieved successfully")
         return success_response("Tags retrieved successfully", tag_list)
     except Exception as e:
+        logger.error(f"Error retrieving tags: {str(e)}")
         return error_response("Error retrieving tags", 500, str(e))
 
 
 def create_tables():
+    logger.info("Creating database tables...")
     db.create_all()
+    logger.info("Database tables created successfully")
 
     # Ensure global group exists and all users are in it
+    logger.info("Ensuring global group exists...")
     ensure_global_group_exists(db.session)
+    logger.info("Ensuring default tags exist...")
     ensure_default_tags_exist(db.session)
+    logger.info("Database initialization completed")
 
 
 def ensure_global_group_exists(session):
@@ -899,7 +1052,7 @@ def ensure_global_group_exists(session):
     Create global group if it doesn't exist and add all users to it
     """
     try:
-        print("Ensuring global group exists...")
+        logger.info("Ensuring global group exists...")
 
         # Check if global group exists
         global_group = session.query(Group).filter_by(
@@ -916,13 +1069,13 @@ def ensure_global_group_exists(session):
                 )
                 session.add(global_group)
                 session.commit()
-                print(
+                logger.info(
                     f"Global group created successfully with admin user {first_user.telegram_id}")
             else:
-                print("No users found to create global group")
+                logger.warning("No users found to create global group")
                 return
         else:
-            print(f"Global group already exists (ID: {global_group.id})")
+            logger.info(f"Global group already exists (ID: {global_group.id})")
 
         # Add all users to global group if they're not already in it
         all_users = session.query(User).all()
@@ -942,17 +1095,17 @@ def ensure_global_group_exists(session):
                 session.add(user_group)
 
             session.commit()
-            print(f"Added {len(users_to_add)} users to global group")
+            logger.info(f"Added {len(users_to_add)} users to global group")
         else:
-            print("All users are already in the global group")
+            logger.info("All users are already in the global group")
 
         # Final status
         total_members = session.query(UserGroup).filter_by(
             group_id=global_group.id).count()
-        print(f"Global group now has {total_members} members")
+        logger.info(f"Global group now has {total_members} members")
 
     except Exception as e:
-        print(f"Error ensuring global group exists: {e}")
+        logger.error(f"Error ensuring global group exists: {e}")
         session.rollback()
 
 
@@ -961,7 +1114,7 @@ def ensure_default_tags_exist(session):
     Create default tags if they don't exist
     """
     try:
-        print("Ensuring default tags exist...")
+        logger.info("Ensuring default tags exist...")
 
         default_tags = [
             {"name": "Ресторан", "color": "#ff5722"},
@@ -988,17 +1141,22 @@ def ensure_default_tags_exist(session):
 
         if created_tags > 0:
             session.commit()
-            print(f"Created {created_tags} default tags")
+            logger.info(f"Created {created_tags} default tags")
         else:
-            print("All default tags already exist")
+            logger.info("All default tags already exist")
 
     except Exception as e:
-        print(f"Error ensuring default tags exist: {e}")
+        logger.error(f"Error ensuring default tags exist: {e}")
         session.rollback()
 
 
 if __name__ == "__main__":
+    logger.info("Starting application...")
     # Initialize tables when app starts
     with app.app_context():
+        logger.info("Creating tables...")
         create_tables()
+        logger.info("Tables created successfully")
+
+    logger.info("Running Flask application...")
     app.run(debug=True, use_reloader=False)

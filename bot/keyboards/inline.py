@@ -105,6 +105,9 @@ def add_another_location(user_tg):
     )
 
     markup.add(InlineKeyboardButton(
+        "Список моих точек 📝", callback_data="list_locations"))
+
+    markup.add(InlineKeyboardButton(
         "Открыть карту 🌍", web_app=WebAppInfo(url=MAP_URL)))
 
     markup.add(InlineKeyboardButton(
@@ -232,13 +235,14 @@ def tag_selection_keyboard(selected_tags=None, all_tags=None, show_skip=True):
         markup.add(InlineKeyboardButton(
             button_text, callback_data=callback_data))
 
-    # Кнопки управления
-    markup.add(InlineKeyboardButton("✅ Готово", callback_data="tags_done"))
-
-    # Показываем кнопку "Пропустить" только если это разрешено
+        # Кнопки управления в одной строке
     if show_skip:
-        markup.add(InlineKeyboardButton(
-            "⏭️ Пропустить теги", callback_data="tags_skip"))
+        markup.add(
+            InlineKeyboardButton("✅ Готово", callback_data="tags_done"),
+            InlineKeyboardButton("❌ Пропустить", callback_data="tags_skip")
+        )
+    else:
+        markup.add(InlineKeyboardButton("✅ Готово", callback_data="tags_done"))
 
     return markup
 
