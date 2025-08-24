@@ -169,13 +169,23 @@ def edit_location_keyboard(location_id: str):
     return markup
 
 
-def edit_cancel_keyboard():
+def edit_cancel_keyboard(location_id=None):
     """Клавиатура для отмены редактирования"""
     markup = InlineKeyboardMarkup(row_width=1)
-    markup.add(
-        InlineKeyboardButton("❌ Отменить редактирование",
-                             callback_data="cancel_edit")
-    )
+
+    if location_id:
+        # Если передан location_id, добавляем его в callback_data
+        markup.add(
+            InlineKeyboardButton("❌ Отменить редактирование",
+                                 callback_data=f"cancel_edit_{location_id}")
+        )
+    else:
+        # Для обратной совместимости
+        markup.add(
+            InlineKeyboardButton("❌ Отменить редактирование",
+                                 callback_data="cancel_edit")
+        )
+
     return markup
 
 

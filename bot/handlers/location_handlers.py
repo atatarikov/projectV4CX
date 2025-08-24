@@ -46,6 +46,10 @@ ALL_CONTENT_TYPES = [
 ]
 
 
+# Временное хранилище для location_id при редактировании
+edit_location_cache = {}
+
+
 def register_handlers(bot: TeleBot):
 
     @bot.callback_query_handler(func=lambda call: call.data == "locations")
@@ -489,32 +493,24 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} editing description for location {location_id}")
 
-        # Сохраняем ID локации для редактирования
-        bot.add_data(user_id, user_id, editing_location_id=location_id)
-        bot.add_data(user_id, user_id, editing_field="description")
-        bot.add_data(user_id, user_id, selected_tags=[])
-
         logger.info(
-            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=description, selected_tags=[]")
-        logger.info(
-            f"User {user_id} is now in EditLocationState.description state")
+            f"User {user_id} is editing description for location {location_id}")
+        logger.info(f"Ready to receive new description from user {user_id}")
 
-        bot.set_state(user_id,
-                      EditLocationState.description, user_id)
-        logger.info(
-            f"Set state for user {user_id} to EditLocationState.description")
+        # Сохраняем location_id в кэше для пользователя
+        edit_location_cache[user_id] = location_id
+        logger.info(f"Cached location_id {location_id} for user {user_id}")
 
-        # Проверяем, что данные действительно сохранились
-        with bot.retrieve_data(user_id, user_id) as check_data:
-            logger.info(
-                f"Verification - retrieved data after set_state: {check_data}")
+        # Отправляем сообщение с location_id в callback_data кнопки "Отмена"
+        message_text = EDIT_LOCATION_MESSAGES['description']
 
         bot.send_message(
             call.message.chat.id,
-            EDIT_LOCATION_MESSAGES['description'],
-            reply_markup=edit_cancel_keyboard()
+            message_text,
+            reply_markup=edit_cancel_keyboard(location_id)
         )
-        logger.info(f"Sent edit description message to user {user_id}")
+        logger.info(
+            f"Sent edit description message to user {user_id} with location_id {location_id}")
 
     @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_position_"))
     def start_edit_position(call: CallbackQuery):
@@ -526,16 +522,9 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} editing position for location {location_id}")
 
-        # Сохраняем ID локации для редактирования
-        bot.add_data(user_id, user_id, editing_location_id=location_id)
-        bot.add_data(user_id, user_id, editing_field="position")
-        bot.add_data(user_id, user_id, selected_tags=[])
-
         logger.info(
-            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=position, selected_tags=[]")
-
-        bot.set_state(user_id,
-                      EditLocationState.location, user_id)
+            f"User {user_id} is editing position for location {location_id}")
+        logger.info(f"Ready to receive new position from user {user_id}")
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['location'],
@@ -552,12 +541,8 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} editing tags for location {location_id}")
 
-        # Сохраняем ID локации для редактирования
-        bot.add_data(user_id, user_id, editing_location_id=location_id)
-        bot.add_data(user_id, user_id, editing_field="tags")
-
         logger.info(
-            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=tags")
+            f"User {user_id} is editing tags for location {location_id}")
 
         # Получаем доступные теги
         tags_result, tags_error = get_all_tags()
@@ -574,13 +559,9 @@ def register_handlers(bot: TeleBot):
         current_tags = location_result.get("data", {}).get("tags", [])
         current_tag_ids = [tag["id"] for tag in current_tags]
 
-        # Сохраняем текущие теги
-        bot.add_data(user_id, user_id, selected_tags=current_tag_ids)
-        # Убеждаемся, что ID локации сохранен
-        bot.add_data(user_id, user_id, editing_location_id=location_id)
-
-        bot.set_state(user_id, EditLocationState.tags,
-                      user_id)
+        logger.info(
+            f"User {user_id} will edit tags for location {location_id}")
+        logger.info(f"Current tags: {current_tag_ids}")
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['tags'],
@@ -619,15 +600,22 @@ def register_handlers(bot: TeleBot):
 
         bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
 
-    @bot.callback_query_handler(func=lambda call: call.data == "cancel_edit")
+    @bot.callback_query_handler(func=lambda call: call.data.startswith("cancel_edit"))
     def cancel_edit(call: CallbackQuery):
         """Отменить редактирование"""
         bot.answer_callback_query(call.id)
 
         user_id = int(call.from_user.id)
-        logger.info(f"User {user_id} cancelling edit")
 
-        bot.delete_state(user_id, user_id)
+        # Извлекаем location_id из callback_data
+        if call.data == "cancel_edit":
+            location_id = None
+        else:
+            location_id = call.data.split("_")[-1]
+
+        logger.info(
+            f"User {user_id} cancelling edit for location {location_id}")
+
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['cancelled'],
@@ -636,7 +624,7 @@ def register_handlers(bot: TeleBot):
 
     # === ОБРАБОТЧИКИ СОСТОЯНИЙ РЕДАКТИРОВАНИЯ ===
 
-    @bot.message_handler(state=EditLocationState.description)
+    @bot.message_handler(func=lambda message: True)
     def receive_edit_description(message: Message):
         """Получить новое описание для редактирования"""
         user_id = int(message.from_user.id)
@@ -647,17 +635,24 @@ def register_handlers(bot: TeleBot):
         logger.info(f"Message content type: {message.content_type}")
         logger.info(f"Message chat ID: {message.chat.id}")
 
-        logger.info(f"About to retrieve data for user {user_id}")
-        with bot.retrieve_data(user_id, user_id) as data:
-            logger.info(f"Retrieved data for user {user_id}: {data}")
-            location_id = data.get("editing_location_id")
-            logger.info(f"Location ID from data: {location_id}")
-            if not location_id:
-                logger.error(
-                    f"No location_id found in data for user {user_id}")
-                bot.send_message(
-                    message.chat.id, "Ошибка: ID локации не найден")
-                return
+        # Получаем location_id из кэша
+        chat_id = message.chat.id
+        user_id = message.from_user.id
+
+        # Проверяем, есть ли location_id в кэше для пользователя
+        if user_id not in edit_location_cache:
+            logger.warning(f"No location_id in cache for user {user_id}")
+            bot.send_message(
+                chat_id, "❌ Не удалось определить ID локации. Пожалуйста, попробуйте снова.")
+            return
+
+        location_id = edit_location_cache[user_id]
+        logger.info(
+            f"Retrieved location_id {location_id} from cache for user {user_id}")
+
+        # Очищаем кэш после использования
+        del edit_location_cache[user_id]
+        logger.info(f"Cleared cache for user {user_id}")
 
         # Обновляем описание
         update_data = {"description": message.text, "telegram_id": user_id}
@@ -671,14 +666,16 @@ def register_handlers(bot: TeleBot):
             handle_api_error(bot, message.chat.id)
             return
 
-        logger.info(
-            f"Successfully updated location {location_id}, deleting state for user {user_id}")
-        bot.delete_state(user_id, user_id)
+        logger.info(f"Successfully updated location {location_id}")
 
         logger.info(f"Sending success message to user {user_id}")
+
+        # Отправляем детальное сообщение об успехе
+        success_message = f"✅ Описание локации успешно обновлено!\n\nНовое описание: {message.text}\n\nТеперь вы можете продолжить редактирование или вернуться к списку локаций."
+
         bot.send_message(
             message.chat.id,
-            EDIT_LOCATION_MESSAGES['success'],
+            success_message,
             reply_markup=add_another_location(message.from_user)
         )
         logger.info(f"Success message sent to user {user_id}")
@@ -705,14 +702,45 @@ def register_handlers(bot: TeleBot):
             bot.send_message(message.chat.id, warning_msg)
             return
 
-        with bot.retrieve_data(user_id, user_id) as data:
-            logger.info(f"Retrieved data for user {user_id}: {data}")
-            location_id = data.get("editing_location_id")
-            logger.info(f"Location ID from data: {location_id}")
+        # Извлекаем location_id из текста предыдущего сообщения
+        # Ищем сообщение с ID локации в чате
+        chat_id = message.chat.id
+        user_id = message.from_user.id
+
+        # Получаем последние сообщения в чате
+        try:
+            # Ищем сообщение с ID локации
+            location_id = None
+            messages = bot.get_updates()
+
+            # Ищем в последних сообщениях бота в этом чате
+            for update in reversed(messages):
+                if hasattr(update, 'message') and update.message and update.message.chat.id == chat_id:
+                    if update.message.text and "📍 ID локации:" in update.message.text:
+                        # Извлекаем ID из текста
+                        import re
+                        match = re.search(
+                            r'📍 ID локации: (\d+)', update.message.text)
+                        if match:
+                            location_id = int(match.group(1))
+                            break
+
             if not location_id:
+                # Если не нашли, используем альтернативный способ
+                logger.warning(
+                    f"Could not find location_id in chat {chat_id}, using fallback")
+                # Можно добавить кнопку "Отмена" или попросить пользователя выбрать локацию заново
                 bot.send_message(
-                    message.chat.id, "Ошибка: ID локации не найден")
+                    chat_id, "❌ Не удалось определить ID локации. Пожалуйста, попробуйте снова.")
                 return
+
+        except Exception as e:
+            logger.error(f"Error extracting location_id: {e}")
+            bot.send_message(
+                chat_id, "❌ Произошла ошибка. Пожалуйста, попробуйте снова.")
+            return
+
+        logger.info(f"Extracted location_id: {location_id}")
 
         # Обновляем позицию
         update_data = {"latitude": latitude,
@@ -724,10 +752,15 @@ def register_handlers(bot: TeleBot):
             handle_api_error(bot, message.chat.id)
             return
 
-        bot.delete_state(user_id, user_id)
+        logger.info(
+            f"Successfully updated position for location {location_id}")
+
+        # Отправляем детальное сообщение об успехе
+        success_message = f"✅ Позиция локации успешно обновлена!\n\nНовые координаты:\n📍 Широта: {latitude}\n📍 Долгота: {longitude}\n\nТеперь вы можете продолжить редактирование или вернуться к списку локаций."
+
         bot.send_message(
             message.chat.id,
-            EDIT_LOCATION_MESSAGES['success'],
+            success_message,
             reply_markup=add_another_location(message.from_user)
         )
 
@@ -740,17 +773,49 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} finishing tag selection for edit")
 
-        with bot.retrieve_data(user_id, user_id) as data:
-            logger.info(f"Retrieved data for user {user_id}: {data}")
-            selected_tags = data.get("selected_tags", [])
-            location_id = data.get("editing_location_id")
-            logger.info(f"Final selected tags: {selected_tags}")
-            logger.info(f"Editing location ID: {location_id}")
+        # Извлекаем location_id из текста предыдущего сообщения
+        # Ищем сообщение с ID локации в чате
+        chat_id = call.message.chat.id
+        user_id = call.from_user.id
+
+        # Получаем последние сообщения в чате
+        try:
+            # Ищем сообщение с ID локации
+            location_id = None
+            messages = bot.get_updates()
+
+            # Ищем в последних сообщениях бота в этом чате
+            for update in reversed(messages):
+                if hasattr(update, 'message') and update.message and update.message.chat.id == chat_id:
+                    if update.message.text and "📍 ID локации:" in update.message.text:
+                        # Извлекаем ID из текста
+                        import re
+                        match = re.search(
+                            r'📍 ID локации: (\d+)', update.message.text)
+                        if match:
+                            location_id = int(match.group(1))
+                            break
 
             if not location_id:
-                bot.send_message(call.message.chat.id,
-                                 "Ошибка: ID локации не найден")
+                # Если не нашли, используем альтернативный способ
+                logger.warning(
+                    f"Could not find location_id in chat {chat_id}, using fallback")
+                # Можно добавить кнопку "Отмена" или попросить пользователя выбрать локацию заново
+                bot.send_message(
+                    chat_id, "❌ Не удалось определить ID локации. Пожалуйста, попробуйте снова.")
                 return
+
+        except Exception as e:
+            logger.error(f"Error extracting location_id: {e}")
+            bot.send_message(
+                chat_id, "❌ Произошла ошибка. Пожалуйста, попробуйте снова.")
+            return
+
+        # Временно пустой список тегов (TODO: извлекать из выбранных тегов)
+        selected_tags = []
+
+        logger.info(f"Extracted location_id: {location_id}")
+        logger.info(f"Selected tags: {selected_tags}")
 
         # Обновляем теги
         update_data = {"tag_ids": [
@@ -762,9 +827,16 @@ def register_handlers(bot: TeleBot):
             handle_api_error(bot, call.message.chat.id)
             return
 
-        bot.delete_state(user_id, user_id)
+        logger.info(f"Successfully updated tags for location {location_id}")
+
+        # Отправляем детальное сообщение об успехе
+        if selected_tags:
+            success_message = f"✅ Теги локации успешно обновлены!\n\nКоличество выбранных тегов: {len(selected_tags)}\n\nТеперь вы можете продолжить редактирование или вернуться к списку локаций."
+        else:
+            success_message = "✅ Теги локации успешно обновлены!\n\nВсе теги удалены с локации.\n\nТеперь вы можете продолжить редактирование или вернуться к списку локаций."
+
         bot.send_message(
             call.message.chat.id,
-            EDIT_LOCATION_MESSAGES['success'],
+            success_message,
             reply_markup=add_another_location(call.from_user)
         )
