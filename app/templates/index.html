@@ -4216,7 +4216,7 @@
 
           const label = document.createElement('label');
           label.htmlFor = `user_combined_${user.id}`;
-          label.textContent = user.first_name || user.username || `User ${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
 
           checkboxItem.appendChild(checkbox);
           checkboxItem.appendChild(label);
@@ -4532,7 +4532,7 @@
 
           const label = document.createElement('label');
           label.htmlFor = `user_${user.id}`;
-          label.textContent = user.first_name || user.username || `User ${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
 
           checkboxItem.appendChild(checkbox);
           checkboxItem.appendChild(label);
