@@ -207,7 +207,7 @@ def delete_group_button(group_id: str):
     return markup
 
 
-def tag_selection_keyboard(selected_tags=None, all_tags=None):
+def tag_selection_keyboard(selected_tags=None, all_tags=None, show_skip=True):
     """Клавиатура для выбора тегов"""
     if selected_tags is None:
         selected_tags = []
@@ -233,10 +233,12 @@ def tag_selection_keyboard(selected_tags=None, all_tags=None):
             button_text, callback_data=callback_data))
 
     # Кнопки управления
-    markup.add(
-        InlineKeyboardButton("✅ Готово", callback_data="tags_done"),
-        InlineKeyboardButton("❌ Пропустить", callback_data="tags_skip")
-    )
+    markup.add(InlineKeyboardButton("✅ Готово", callback_data="tags_done"))
+
+    # Показываем кнопку "Пропустить" только если это разрешено
+    if show_skip:
+        markup.add(InlineKeyboardButton(
+            "⏭️ Пропустить теги", callback_data="tags_skip"))
 
     return markup
 

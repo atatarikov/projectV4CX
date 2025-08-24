@@ -47,3 +47,5 @@ app/data.db
 *.cert
 
 venv/
+
+local.sh

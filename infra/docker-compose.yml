@@ -46,8 +46,8 @@ services:
         condition: service_started
     networks:
       - circles
-#    ports:
-#      - "4000:5000"
+    ports:
+      - "5000:5000"
     environment:
       TZ: Etc/GMT+3
       MYSQL_USERNAME: root

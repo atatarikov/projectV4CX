@@ -92,7 +92,17 @@ def register_handlers(bot: TeleBot):
             "Твои локации:",
         )
         for loc in locations:
+            # Формируем текст с тегами
             text = f"📍 <b>{loc['description']}</b>\nКоординаты: ({loc['latitude']}, {loc['longitude']})"
+
+            # Добавляем теги, если они есть
+            if loc.get('tags') and len(loc['tags']) > 0:
+                tags_text = "🏷️ Теги: " + \
+                    ", ".join([tag['name'] for tag in loc['tags']])
+                text += f"\n{tags_text}"
+            else:
+                text += "\n🏷️ Теги: не указаны"
+
             keyboard = location_action_keyboard(loc["id"])
             bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
         bot.send_message(
@@ -239,6 +249,7 @@ def register_handlers(bot: TeleBot):
             data["latitude"] = latitude
             data["longitude"] = longitude
             data["description"] = description
+            data["selected_tags"] = []  # Инициализируем пустой список тегов
 
             # Получаем доступные теги
             logger.info(f"Getting tags for user {user_id}")
@@ -261,7 +272,7 @@ def register_handlers(bot: TeleBot):
                 message.chat.id,
                 "🏷️ Выбери теги для локации (можно выбрать несколько):",
                 reply_markup=tag_selection_keyboard(
-                    [], tags_result.get("data", []))
+                    [], tags_result.get("data", []), show_skip=True)
             )
             bot.set_state(user_id,
                           AddLocationState.tags, message.chat.id)
@@ -295,7 +306,8 @@ def register_handlers(bot: TeleBot):
             bot.edit_message_reply_markup(
                 call.message.chat.id,
                 call.message.message_id,
-                reply_markup=tag_selection_keyboard(selected_tags, all_tags)
+                reply_markup=tag_selection_keyboard(
+                    selected_tags, all_tags, show_skip=True)
             )
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_done")
@@ -481,6 +493,7 @@ def register_handlers(bot: TeleBot):
         with bot.retrieve_data(user_id, call.message.chat.id) as data:
             data["editing_location_id"] = location_id
             data["editing_field"] = "description"
+            data["selected_tags"] = []  # Инициализируем пустой список тегов
 
         bot.set_state(user_id,
                       EditLocationState.description, call.message.chat.id)
@@ -504,6 +517,7 @@ def register_handlers(bot: TeleBot):
         with bot.retrieve_data(user_id, call.message.chat.id) as data:
             data["editing_location_id"] = location_id
             data["editing_field"] = "position"
+            data["selected_tags"] = []  # Инициализируем пустой список тегов
 
         bot.set_state(user_id,
                       EditLocationState.location, call.message.chat.id)
@@ -546,6 +560,8 @@ def register_handlers(bot: TeleBot):
         # Сохраняем текущие теги
         with bot.retrieve_data(user_id, call.message.chat.id) as data:
             data["selected_tags"] = current_tag_ids
+            # Убеждаемся, что ID локации сохранен
+            data["editing_location_id"] = location_id
 
         bot.set_state(user_id, EditLocationState.tags,
                       call.message.chat.id)
@@ -553,7 +569,7 @@ def register_handlers(bot: TeleBot):
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['tags'],
             reply_markup=tag_selection_keyboard(
-                current_tag_ids, tags_result.get("data", []))
+                current_tag_ids, tags_result.get("data", []), show_skip=True)
         )
 
     @bot.callback_query_handler(func=lambda call: call.data.startswith("back_to_location_"))
@@ -574,6 +590,15 @@ def register_handlers(bot: TeleBot):
 
         location = location_result.get("data", {})
         text = f"📍 <b>{location['description']}</b>\nКоординаты: ({location['latitude']}, {location['longitude']})"
+
+        # Добавляем теги, если они есть
+        if location.get('tags') and len(location['tags']) > 0:
+            tags_text = "🏷️ Теги: " + \
+                ", ".join([tag['name'] for tag in location['tags']])
+            text += f"\n{tags_text}"
+        else:
+            text += "\n🏷️ Теги: не указаны"
+
         keyboard = location_action_keyboard(location_id)
 
         bot.send_message(call.message.chat.id, text, reply_markup=keyboard)
