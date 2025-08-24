@@ -2749,8 +2749,6 @@
             overflow-y: auto;
           }
 
-
-
           .checkbox-list {
             max-height: 80px;
           }
@@ -3112,6 +3110,34 @@
           // Clear existing markers
           clearMarkers();
 
+          // If we have active filters, ensure the map is empty initially
+          if ((userIds && userIds.length > 0) || (groupIds && groupIds.length > 0) || (tagIds && tagIds.length > 0)) {
+            console.log('Active filters detected, ensuring map is empty before loading filtered data');
+
+            // Show notification that filters are being applied
+            if (userIds && userIds.length > 0) {
+              const userNames = allUsers
+                .filter(user => userIds.includes(user.id.toString()))
+                .map(user => user.username || user.first_name || `User ${user.id}`)
+                .join(', ');
+              showNotification(`Применяю фильтр по пользователям: ${userNames}`, false);
+            }
+            if (groupIds && groupIds.length > 0) {
+              const groupNames = allGroups
+                .filter(group => groupIds.includes(group.id.toString()))
+                .map(group => group.title)
+                .join(', ');
+              showNotification(`Применяю фильтр по группам: ${groupNames}`, false);
+            }
+            if (tagIds && tagIds.length > 0) {
+              const tagNames = allTags
+                .filter(tag => tagIds.includes(tag.id.toString()))
+                .map(tag => tag.name)
+                .join(', ');
+              showNotification(`Применяю фильтр по тегам: ${tagNames}`, false);
+            }
+          }
+
           // Build URL with filters if specified
           let url = '/api/all-map-data';
           let queryParams = [];
@@ -3161,6 +3187,33 @@
 
           if (data.locations.length === 0) {
             console.log('loadMapData: API returned 0 locations');
+
+            // Ensure map is completely empty when no results
+            clearMarkers();
+
+            // Show notification when no locations found for selected filters
+            if (userIds && userIds.length > 0) {
+              const userNames = allUsers
+                .filter(user => userIds.includes(user.id.toString()))
+                .map(user => user.username || user.first_name || `User ${user.id}`)
+                .join(', ');
+              showNotification(`У пользователя(ей) ${userNames} нет локаций на карте`, false);
+            } else if (groupIds && groupIds.length > 0) {
+              const groupNames = allGroups
+                .filter(group => groupIds.includes(group.id.toString()))
+                .map(group => group.title)
+                .join(', ');
+              showNotification(`В группе(ах) ${groupNames} нет локаций на карте`, false);
+            } else if (tagIds && tagIds.length > 0) {
+              const tagNames = allTags
+                .filter(tag => tagIds.includes(tag.id.toString()))
+                .map(tag => tag.name)
+                .join(', ');
+              showNotification(`Для тега(ов) ${tagNames} нет локаций на карте`, false);
+            } else {
+              showNotification('На карте нет локаций', false);
+            }
+
             return;
           }
 
@@ -3511,8 +3564,12 @@
         const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
 
         if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
-          loadMapData(); // Load all locations if no filters are active
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
         } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
           loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
         }
       }
@@ -3536,8 +3593,12 @@
         const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
 
         if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
-          loadMapData(); // Load all locations if no filters are active
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
         } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
           loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
         }
       }
@@ -3561,8 +3622,12 @@
         const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
 
         if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
-          loadMapData(); // Load all locations if no filters are active
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
         } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
           loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
         }
       }
@@ -4421,6 +4486,11 @@
         updateCombinedUserSelection();
         updateCombinedGroupSelection();
         updateCombinedTagSelection();
+
+        // Load all locations after clearing filters
+        console.log('All filters cleared, loading all locations');
+        showNotification('Все фильтры очищены, загружаю все локации', false);
+        loadMapData();
       }
 
       // Apply combined filter
@@ -4766,6 +4836,9 @@
           checkbox.checked = false;
         });
         updateCombinedUserSelection();
+
+        // Show notification
+        showNotification('Фильтр по пользователям очищен', false);
       }
 
       // Clear group filter
@@ -4775,6 +4848,9 @@
           checkbox.checked = false;
         });
         updateCombinedGroupSelection();
+
+        // Show notification
+        showNotification('Фильтр по группам очищен', false);
       }
 
       // Clear tag filter
@@ -4784,6 +4860,9 @@
           checkbox.checked = false;
         });
         updateCombinedTagSelection();
+
+        // Show notification
+        showNotification('Фильтр по тегам очищен', false);
       }
 
       // Apply user filter
