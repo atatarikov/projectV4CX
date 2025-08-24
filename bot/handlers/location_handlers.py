@@ -49,6 +49,9 @@ ALL_CONTENT_TYPES = [
 # Временное хранилище для location_id при редактировании
 edit_location_cache = {}
 
+# Временное хранилище для выбранных тегов при редактировании
+edit_tags_cache = {}
+
 
 def register_handlers(bot: TeleBot):
 
@@ -290,9 +293,12 @@ def register_handlers(bot: TeleBot):
         user_id = int(call.from_user.id)
         logger.info(f"User {user_id} toggling tag {tag_id}")
 
-        with bot.retrieve_data(user_id, call.message.chat.id) as data:
-            selected_tags = data.get("selected_tags", [])
-            logger.info(f"Current selected tags: {selected_tags}")
+        # Проверяем, редактируем ли мы теги или создаем новую локацию
+        if user_id in edit_tags_cache:
+            # Редактируем теги существующей локации
+            selected_tags = edit_tags_cache[user_id].copy()
+            logger.info(
+                f"Editing tags for location, current selected tags: {selected_tags}")
 
             if tag_id in selected_tags:
                 selected_tags.remove(tag_id)
@@ -301,18 +307,43 @@ def register_handlers(bot: TeleBot):
                 selected_tags.append(tag_id)
                 logger.info(f"Added tag {tag_id}")
 
-            data["selected_tags"] = selected_tags
+            # Обновляем кэш
+            edit_tags_cache[user_id] = selected_tags
+            logger.info(
+                f"Updated tags cache for user {user_id}: {selected_tags}")
 
-            # Обновляем клавиатуру
-            tags_result, _ = get_all_tags()
-            all_tags = tags_result.get("data", []) if tags_result else []
+        else:
+            # Создаем новую локацию - используем старый подход с bot.retrieve_data
+            try:
+                with bot.retrieve_data(user_id, call.message.chat.id) as data:
+                    selected_tags = data.get("selected_tags", [])
+                    logger.info(
+                        f"Creating new location, current selected tags: {selected_tags}")
 
-            bot.edit_message_reply_markup(
-                call.message.chat.id,
-                call.message.message_id,
-                reply_markup=tag_selection_keyboard(
-                    selected_tags, all_tags, show_skip=True)
-            )
+                    if tag_id in selected_tags:
+                        selected_tags.remove(tag_id)
+                        logger.info(f"Removed tag {tag_id}")
+                    else:
+                        selected_tags.append(tag_id)
+                        logger.info(f"Added tag {tag_id}")
+
+                    data["selected_tags"] = selected_tags
+            except Exception as e:
+                logger.error(f"Error retrieving data for user {user_id}: {e}")
+                bot.answer_callback_query(
+                    call.id, "❌ Произошла ошибка. Попробуйте снова.")
+                return
+
+        # Обновляем клавиатуру
+        tags_result, _ = get_all_tags()
+        all_tags = tags_result.get("data", []) if tags_result else []
+
+        bot.edit_message_reply_markup(
+            call.message.chat.id,
+            call.message.message_id,
+            reply_markup=tag_selection_keyboard(
+                selected_tags, all_tags, show_skip=True)
+        )
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_done")
     def finish_tag_selection(call: CallbackQuery):
@@ -562,6 +593,13 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} will edit tags for location {location_id}")
         logger.info(f"Current tags: {current_tag_ids}")
+
+        # Сохраняем location_id и текущие теги в кэше для редактирования
+        edit_location_cache[user_id] = location_id
+        edit_tags_cache[user_id] = current_tag_ids.copy()
+        logger.info(
+            f"Cached location_id {location_id} and tags {current_tag_ids} for user {user_id}")
+
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['tags'],
@@ -773,49 +811,27 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} finishing tag selection for edit")
 
-        # Извлекаем location_id из текста предыдущего сообщения
-        # Ищем сообщение с ID локации в чате
+        # Получаем location_id и выбранные теги из кэша
         chat_id = call.message.chat.id
         user_id = call.from_user.id
 
-        # Получаем последние сообщения в чате
-        try:
-            # Ищем сообщение с ID локации
-            location_id = None
-            messages = bot.get_updates()
-
-            # Ищем в последних сообщениях бота в этом чате
-            for update in reversed(messages):
-                if hasattr(update, 'message') and update.message and update.message.chat.id == chat_id:
-                    if update.message.text and "📍 ID локации:" in update.message.text:
-                        # Извлекаем ID из текста
-                        import re
-                        match = re.search(
-                            r'📍 ID локации: (\d+)', update.message.text)
-                        if match:
-                            location_id = int(match.group(1))
-                            break
-
-            if not location_id:
-                # Если не нашли, используем альтернативный способ
-                logger.warning(
-                    f"Could not find location_id in chat {chat_id}, using fallback")
-                # Можно добавить кнопку "Отмена" или попросить пользователя выбрать локацию заново
-                bot.send_message(
-                    chat_id, "❌ Не удалось определить ID локации. Пожалуйста, попробуйте снова.")
-                return
-
-        except Exception as e:
-            logger.error(f"Error extracting location_id: {e}")
+        # Проверяем, есть ли данные в кэше
+        if user_id not in edit_location_cache or user_id not in edit_tags_cache:
+            logger.warning(f"No data in cache for user {user_id}")
             bot.send_message(
-                chat_id, "❌ Произошла ошибка. Пожалуйста, попробуйте снова.")
+                chat_id, "❌ Не удалось определить данные для редактирования. Пожалуйста, попробуйте снова.")
             return
 
-        # Временно пустой список тегов (TODO: извлекать из выбранных тегов)
-        selected_tags = []
+        location_id = edit_location_cache[user_id]
+        selected_tags = edit_tags_cache[user_id]
 
-        logger.info(f"Extracted location_id: {location_id}")
-        logger.info(f"Selected tags: {selected_tags}")
+        logger.info(
+            f"Retrieved location_id {location_id} and tags {selected_tags} from cache for user {user_id}")
+
+        # Очищаем кэш после использования
+        del edit_location_cache[user_id]
+        del edit_tags_cache[user_id]
+        logger.info(f"Cleared cache for user {user_id}")
 
         # Обновляем теги
         update_data = {"tag_ids": [
