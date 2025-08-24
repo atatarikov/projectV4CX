@@ -328,7 +328,7 @@ def register_handlers(bot: TeleBot):
                 # Редактируем существующую локацию
                 location_id = data.get("editing_location_id")
                 update_data = {"tag_ids": [
-                    int(tag_id) for tag_id in selected_tags] if selected_tags else []}
+                    int(tag_id) for tag_id in selected_tags] if selected_tags else [], "telegram_id": user_id}
                 result, error = update_location(location_id, update_data)
 
                 if error:
@@ -361,7 +361,7 @@ def register_handlers(bot: TeleBot):
             if data.get("editing_location_id"):
                 # Редактируем существующую локацию без тегов
                 location_id = data.get("editing_location_id")
-                update_data = {"tag_ids": []}
+                update_data = {"tag_ids": [], "telegram_id": user_id}
                 result, error = update_location(location_id, update_data)
 
                 if error:
@@ -495,14 +495,20 @@ def register_handlers(bot: TeleBot):
             data["editing_field"] = "description"
             data["selected_tags"] = []  # Инициализируем пустой список тегов
             logger.info(f"Saved editing data for user {user_id}: {data}")
+            logger.info(
+                f"User {user_id} is now in EditLocationState.description state")
 
         bot.set_state(user_id,
                       EditLocationState.description, user_id)
+        logger.info(
+            f"Set state for user {user_id} to EditLocationState.description")
+
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['description'],
             reply_markup=edit_cancel_keyboard()
         )
+        logger.info(f"Sent edit description message to user {user_id}")
 
     @bot.callback_query_handler(func=lambda call: call.data.startswith("edit_position_"))
     def start_edit_position(call: CallbackQuery):
@@ -628,32 +634,47 @@ def register_handlers(bot: TeleBot):
         """Получить новое описание для редактирования"""
         user_id = int(message.from_user.id)
         logger.info(
+            f"receive_edit_description called for user {user_id}")
+        logger.info(
             f"User {user_id} provided new description: {message.text}")
+        logger.info(f"Message content type: {message.content_type}")
+        logger.info(f"Message chat ID: {message.chat.id}")
 
+        logger.info(f"About to retrieve data for user {user_id}")
         with bot.retrieve_data(user_id, user_id) as data:
             logger.info(f"Retrieved data for user {user_id}: {data}")
             location_id = data.get("editing_location_id")
             logger.info(f"Location ID from data: {location_id}")
             if not location_id:
+                logger.error(
+                    f"No location_id found in data for user {user_id}")
                 bot.send_message(
                     message.chat.id, "Ошибка: ID локации не найден")
                 return
 
         # Обновляем описание
-        update_data = {"description": message.text}
+        update_data = {"description": message.text, "telegram_id": user_id}
+        logger.info(f"Update data prepared: {update_data}")
         result, error = update_location(location_id, update_data)
+        logger.info(f"Update result: {result}")
+        logger.info(f"Update error: {error}")
 
         if error:
             logger.error(f"Error updating location description: {error}")
             handle_api_error(bot, message.chat.id)
             return
 
+        logger.info(
+            f"Successfully updated location {location_id}, deleting state for user {user_id}")
         bot.delete_state(user_id, user_id)
+
+        logger.info(f"Sending success message to user {user_id}")
         bot.send_message(
             message.chat.id,
             EDIT_LOCATION_MESSAGES['success'],
             reply_markup=add_another_location(message.from_user)
         )
+        logger.info(f"Success message sent to user {user_id}")
 
     @bot.message_handler(state=EditLocationState.location, content_types=ALL_CONTENT_TYPES)
     def handle_edit_location_state(message: Message):
@@ -687,7 +708,8 @@ def register_handlers(bot: TeleBot):
                 return
 
         # Обновляем позицию
-        update_data = {"latitude": latitude, "longitude": longitude}
+        update_data = {"latitude": latitude,
+                       "longitude": longitude, "telegram_id": user_id}
         result, error = update_location(location_id, update_data)
 
         if error:
@@ -725,7 +747,7 @@ def register_handlers(bot: TeleBot):
 
         # Обновляем теги
         update_data = {"tag_ids": [
-            int(tag_id) for tag_id in selected_tags] if selected_tags else []}
+            int(tag_id) for tag_id in selected_tags] if selected_tags else [], "telegram_id": user_id}
         result, error = update_location(location_id, update_data)
 
         if error:

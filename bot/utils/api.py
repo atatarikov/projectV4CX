@@ -28,6 +28,8 @@ def _process_response(
 ) -> Tuple[Optional[Dict], Optional[APIError]]:
     """Обрабатывает ответ API в стандартном формате"""
     logger.info(f"Processing response with status {response.status_code}")
+    logger.info(f"Response headers: {dict(response.headers)}")
+    logger.info(f"Response text: {response.text[:1000]}")
 
     try:
         data = response.json()
@@ -35,6 +37,8 @@ def _process_response(
     except ValueError as e:
         logger.error(f"Failed to parse JSON response: {e}")
         logger.error(f"Response text: {response.text[:500]}")
+        logger.error(
+            f"Returning error response: (None, APIError) for JSON parse failure")
         return None, APIError("Invalid JSON response", response.status_code)
 
     if response.status_code >= 400:
@@ -42,10 +46,15 @@ def _process_response(
         error_msg = data.get("message", "Unknown error")
         details = data.get("details")
         logger.error(f"API error: {error_msg}, details: {details}")
+        logger.error(f"Response status: {response.status_code}")
+        logger.error(f"Response data: {data}")
+        logger.error(f"Returning error response: (None, APIError)")
         return None, APIError(error_msg, response.status_code, details)
 
     # Обрабатываем success response
     logger.info("API request successful")
+    logger.info(f"Response data: {data}")
+    logger.info(f"Returning success response: (data, None)")
     return data, None
 
 
@@ -61,6 +70,8 @@ def handle_api_error(
         message_id: ID сообщения для редактирования (если есть)
         text: Дополнительный текст перед сообщением об ошибке
     """
+    logger.error(
+        f"API error occurred. Chat ID: {chat_id}, Message ID: {message_id}, Text: {text}")
     error_msg = "⚠️ Что-то пошло не так. Попробуйте позже."
     full_msg = f"{text}\n{error_msg}" if text else error_msg
     full_msg = add_comm_main_menu(full_msg)
@@ -280,17 +291,27 @@ def api_put(endpoint: str, payload: dict):
     url = f"{API_URL.rstrip('/')}/{endpoint.lstrip('/')}"
     logger.info(f"Making PUT request to: {url}")
     logger.info(f"Payload: {payload}")
+    logger.info(f"Full URL: {url}")
+    logger.info(f"Request payload: {payload}")
 
     if not API_URL:
         error_msg = "API_URL is not configured"
         logger.error(error_msg)
+        logger.error(
+            f"Returning error response: (None, APIError) for missing API_URL")
         return None, APIError(error_msg)
 
     try:
+        logger.info(f"Sending PUT request to {url} with payload: {payload}")
         response = requests.put(url, json=payload, timeout=TIMEOUT)
         logger.info(f"Response status: {response.status_code}")
         logger.info(f"Response content: {response.text[:500]}")
-        return _process_response(response)
+        logger.info(f"Response headers: {dict(response.headers)}")
+
+        result = _process_response(response)
+        logger.info(f"Processed response: {result}")
+        return result
+
     except Exception as e:
         log_data = {"method": "PUT", "url": url,
                     "payload": payload, "error": str(e)}
@@ -305,4 +326,8 @@ def get_location_by_id(location_id: str):
 
 def update_location(location_id: str, update_data: dict):
     """Обновить локацию"""
-    return api_put(f"location/{location_id}/update", update_data)
+    logger.info(
+        f"update_location called with location_id: {location_id}, update_data: {update_data}")
+    result = api_put(f"location/{location_id}/update", update_data)
+    logger.info(f"update_location result: {result}")
+    return result
