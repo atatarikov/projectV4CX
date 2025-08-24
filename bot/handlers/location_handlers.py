@@ -353,33 +353,51 @@ def register_handlers(bot: TeleBot):
         user_id = int(call.from_user.id)
         logger.info(f"User {user_id} finishing tag selection")
 
-        with bot.retrieve_data(user_id, call.message.chat.id) as data:
-            selected_tags = data.get("selected_tags", [])
-            logger.info(f"Final selected tags: {selected_tags}")
-            logger.info(f"Location data: {data}")
+        # Проверяем, редактируем ли мы теги или создаем новую локацию
+        if user_id in edit_location_cache and user_id in edit_tags_cache:
+            # Редактируем теги существующей локации
+            location_id = edit_location_cache[user_id]
+            selected_tags = edit_tags_cache[user_id]
 
-            # Проверяем, редактируем ли мы локацию или создаем новую
-            if data.get("editing_location_id"):
-                # Редактируем существующую локацию
-                location_id = data.get("editing_location_id")
-                update_data = {"tag_ids": [
-                    int(tag_id) for tag_id in selected_tags] if selected_tags else [], "telegram_id": user_id}
-                result, error = update_location(location_id, update_data)
+            logger.info(
+                f"Editing tags for location {location_id}, final selected tags: {selected_tags}")
 
-                if error:
-                    logger.error(f"Error updating location tags: {error}")
-                    handle_api_error(bot, call.message.chat.id)
-                    return
+            # Обновляем теги
+            update_data = {"tag_ids": [int(tag_id) for tag_id in selected_tags] if selected_tags else [
+            ], "telegram_id": user_id}
+            result, error = update_location(location_id, update_data)
 
-                bot.delete_state(user_id, call.message.chat.id)
-                bot.send_message(
-                    call.message.chat.id,
-                    EDIT_LOCATION_MESSAGES['success'],
-                    reply_markup=add_another_location(call.from_user)
-                )
-            else:
-                # Создаем новую локацию с тегами
-                create_location_with_tags(bot, call, data, selected_tags)
+            if error:
+                logger.error(f"Error updating location tags: {error}")
+                handle_api_error(bot, call.message.chat.id)
+                return
+
+            # Очищаем кэш после использования
+            del edit_location_cache[user_id]
+            del edit_tags_cache[user_id]
+            logger.info(f"Cleared cache for user {user_id}")
+
+            bot.send_message(
+                call.message.chat.id,
+                EDIT_LOCATION_MESSAGES['success'],
+                reply_markup=add_another_location(call.from_user)
+            )
+        else:
+            # Создаем новую локацию с тегами - используем старый подход
+            try:
+                with bot.retrieve_data(user_id, call.message.chat.id) as data:
+                    selected_tags = data.get("selected_tags", [])
+                    logger.info(
+                        f"Creating new location, final selected tags: {selected_tags}")
+                    logger.info(f"Location data: {data}")
+
+                    # Создаем новую локацию с тегами
+                    create_location_with_tags(bot, call, data, selected_tags)
+            except Exception as e:
+                logger.error(f"Error retrieving data for user {user_id}: {e}")
+                bot.answer_callback_query(
+                    call.id, "❌ Произошла ошибка. Попробуйте снова.")
+                return
 
     @bot.callback_query_handler(func=lambda call: call.data == "tags_skip")
     def skip_tag_selection(call: CallbackQuery):
@@ -389,30 +407,47 @@ def register_handlers(bot: TeleBot):
         user_id = int(call.from_user.id)
         logger.info(f"User {user_id} skipping tag selection")
 
-        with bot.retrieve_data(user_id, call.message.chat.id) as data:
-            logger.info(f"Location data without tags: {data}")
+        # Проверяем, редактируем ли мы теги или создаем новую локацию
+        if user_id in edit_location_cache and user_id in edit_tags_cache:
+            # Редактируем теги существующей локации (убираем все теги)
+            location_id = edit_location_cache[user_id]
 
-            # Проверяем, редактируем ли мы локацию или создаем новую
-            if data.get("editing_location_id"):
-                # Редактируем существующую локацию без тегов
-                location_id = data.get("editing_location_id")
-                update_data = {"tag_ids": [], "telegram_id": user_id}
-                result, error = update_location(location_id, update_data)
+            logger.info(
+                f"Editing tags for location {location_id}, removing all tags")
 
-                if error:
-                    logger.error(f"Error updating location tags: {error}")
-                    handle_api_error(bot, call.message.chat.id)
-                    return
+            # Обновляем теги (убираем все)
+            update_data = {"tag_ids": [], "telegram_id": user_id}
+            result, error = update_location(location_id, update_data)
 
-                bot.delete_state(user_id, call.message.chat.id)
-                bot.send_message(
-                    call.message.chat.id,
-                    EDIT_LOCATION_MESSAGES['success'],
-                    reply_markup=add_another_location(call.from_user)
-                )
-            else:
-                # Создаем новую локацию без тегов
-                create_location_without_tags(bot, call, data)
+            if error:
+                logger.error(f"Error updating location tags: {error}")
+                handle_api_error(bot, call.message.chat.id)
+                return
+
+            # Очищаем кэш после использования
+            del edit_location_cache[user_id]
+            del edit_tags_cache[user_id]
+            logger.info(f"Cleared cache for user {user_id}")
+
+            bot.send_message(
+                call.message.chat.id,
+                EDIT_LOCATION_MESSAGES['success'],
+                reply_markup=add_another_location(call.from_user)
+            )
+        else:
+            # Создаем новую локацию без тегов - используем старый подход
+            try:
+                with bot.retrieve_data(user_id, call.message.chat.id) as data:
+                    logger.info(
+                        f"Creating new location without tags, location data: {data}")
+
+                    # Создаем новую локацию без тегов
+                    create_location_without_tags(bot, call, data)
+            except Exception as e:
+                logger.error(f"Error retrieving data for user {user_id}: {e}")
+                bot.answer_callback_query(
+                    call.id, "❌ Произошла ошибка. Попробуйте снова.")
+                return
 
     def create_location_with_tags(bot, call, data, selected_tags):
         """Создание локации с выбранными тегами"""
