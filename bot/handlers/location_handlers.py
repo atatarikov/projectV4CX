@@ -490,18 +490,24 @@ def register_handlers(bot: TeleBot):
             f"User {user_id} editing description for location {location_id}")
 
         # Сохраняем ID локации для редактирования
-        with bot.retrieve_data(user_id, user_id) as data:
-            data["editing_location_id"] = location_id
-            data["editing_field"] = "description"
-            data["selected_tags"] = []  # Инициализируем пустой список тегов
-            logger.info(f"Saved editing data for user {user_id}: {data}")
-            logger.info(
-                f"User {user_id} is now in EditLocationState.description state")
+        bot.add_data(user_id, user_id, editing_location_id=location_id)
+        bot.add_data(user_id, user_id, editing_field="description")
+        bot.add_data(user_id, user_id, selected_tags=[])
+
+        logger.info(
+            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=description, selected_tags=[]")
+        logger.info(
+            f"User {user_id} is now in EditLocationState.description state")
 
         bot.set_state(user_id,
                       EditLocationState.description, user_id)
         logger.info(
             f"Set state for user {user_id} to EditLocationState.description")
+
+        # Проверяем, что данные действительно сохранились
+        with bot.retrieve_data(user_id, user_id) as check_data:
+            logger.info(
+                f"Verification - retrieved data after set_state: {check_data}")
 
         bot.send_message(
             call.message.chat.id,
@@ -521,11 +527,12 @@ def register_handlers(bot: TeleBot):
             f"User {user_id} editing position for location {location_id}")
 
         # Сохраняем ID локации для редактирования
-        with bot.retrieve_data(user_id, user_id) as data:
-            data["editing_location_id"] = location_id
-            data["editing_field"] = "position"
-            data["selected_tags"] = []  # Инициализируем пустой список тегов
-            logger.info(f"Saved editing data for user {user_id}: {data}")
+        bot.add_data(user_id, user_id, editing_location_id=location_id)
+        bot.add_data(user_id, user_id, editing_field="position")
+        bot.add_data(user_id, user_id, selected_tags=[])
+
+        logger.info(
+            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=position, selected_tags=[]")
 
         bot.set_state(user_id,
                       EditLocationState.location, user_id)
@@ -546,10 +553,11 @@ def register_handlers(bot: TeleBot):
             f"User {user_id} editing tags for location {location_id}")
 
         # Сохраняем ID локации для редактирования
-        with bot.retrieve_data(user_id, user_id) as data:
-            data["editing_location_id"] = location_id
-            data["editing_field"] = "tags"
-            logger.info(f"Saved editing data for user {user_id}: {data}")
+        bot.add_data(user_id, user_id, editing_location_id=location_id)
+        bot.add_data(user_id, user_id, editing_field="tags")
+
+        logger.info(
+            f"Saved editing data for user {user_id}: editing_location_id={location_id}, editing_field=tags")
 
         # Получаем доступные теги
         tags_result, tags_error = get_all_tags()
@@ -567,10 +575,9 @@ def register_handlers(bot: TeleBot):
         current_tag_ids = [tag["id"] for tag in current_tags]
 
         # Сохраняем текущие теги
-        with bot.retrieve_data(user_id, user_id) as data:
-            data["selected_tags"] = current_tag_ids
-            # Убеждаемся, что ID локации сохранен
-            data["editing_location_id"] = location_id
+        bot.add_data(user_id, user_id, selected_tags=current_tag_ids)
+        # Убеждаемся, что ID локации сохранен
+        bot.add_data(user_id, user_id, editing_location_id=location_id)
 
         bot.set_state(user_id, EditLocationState.tags,
                       user_id)
