@@ -717,6 +717,55 @@ def get_user_locations(telegram_id):
         return error_response("Ошибка при получении локаций", 500, str(e))
 
 
+@app.route("/api/location/<int:location_id>", methods=["GET"])
+def get_location_by_id(location_id):
+    """
+    Получение информации о конкретной локации по ID
+    """
+    logger.info(f"Getting location {location_id}")
+
+    try:
+        location = db.session.query(Location).filter_by(id=location_id).first()
+
+        if not location:
+            logger.error(f"Location {location_id} not found")
+            return error_response("Локация не найдена", 404)
+
+        logger.info(
+            f"Found location: {location.description} (ID: {location.id})")
+        logger.info(
+            f"Location data: lat={location.latitude}, lng={location.longitude}")
+
+        # Получаем теги для локации
+        location_tags = db.session.query(LocationTag).filter_by(
+            location_id=location_id).all()
+        tag_ids = [lt.tag_id for lt in location_tags]
+
+        logger.info(
+            f"Location {location_id} has {len(tag_ids)} tags: {tag_ids}")
+
+        # Получаем полную информацию о тегах
+        tags = []
+        if tag_ids:
+            tag_objects = db.session.query(
+                Tag).filter(Tag.id.in_(tag_ids)).all()
+            tags = [{"id": tag.id, "name": tag.name, "color": tag.color}
+                    for tag in tag_objects]
+            logger.info(f"Retrieved tag details: {tags}")
+
+        # Формируем ответ с тегами
+        location_data = location_schema.dump(location)
+        location_data['tags'] = tags
+
+        return success_response(
+            "Локация получена", location_data
+        )
+
+    except Exception as e:
+        logger.error(f"Error getting location {location_id}: {str(e)}")
+        return error_response("Ошибка при получении локации", 500, str(e))
+
+
 @app.route("/api/location/<int:location_id>/update", methods=["PUT"])
 def update_location(location_id):
     """Обновить локацию"""
