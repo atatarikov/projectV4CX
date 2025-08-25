@@ -4,10 +4,6 @@
     <meta charset="UTF-8"/>
     <title>Карта локаций</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <meta name="telegram-web-app-ready" content="true"/>
-    <meta name="telegram-web-app-theme-color" content="#ffffff"/>
-    <meta name="telegram-web-app-bg-color" content="#ffffff"/>
-    <meta name="telegram-web-app-secondary-bg-color" content="#f8f9fa"/>
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -29,6 +25,26 @@
             padding: 0; /* Remove padding for full screen */
             height: 100vh; /* Full viewport height */
             overflow: hidden; /* Prevent scrolling */
+        }
+
+        /* Sticky App CSS - официальный метод Telegram для предотвращения сворачивания */
+        .mobile-body {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .mobile-wrap {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .mobile-content {
+            height: calc(100% + 1px);
         }
 
         #map {
@@ -2885,6 +2901,27 @@
         // Устанавливаем полноэкранный режим
         tg.expand();
 
+        // Отключаем вертикальные свайпы для предотвращения сворачивания
+        console.log('🔧 TELEGRAM: Отключаю вертикальные свайпы');
+        if (tg.setHeaderColor) {
+          tg.setHeaderColor('#ffffff');
+        }
+        if (tg.setBackgroundColor) {
+          tg.setBackgroundColor('#ffffff');
+        }
+
+        // Показываем MainButton для предотвращения сворачивания
+        console.log('🔧 TELEGRAM: Показываю MainButton для предотвращения сворачивания');
+        tg.MainButton.show();
+        tg.MainButton.setText('🗺️ Карта активна');
+        tg.MainButton.onClick(() => {
+          console.log('🔧 TELEGRAM: MainButton кликнута пользователем');
+        });
+
+        // Включаем подтверждение закрытия
+        console.log('🔧 TELEGRAM: Включаю подтверждение закрытия Web App');
+        tg.enableClosingConfirmation();
+
         // Устанавливаем тему
         if (tg.colorScheme === 'dark') {
           document.body.classList.add('dark-theme');
@@ -2896,6 +2933,15 @@
           version: tg.version,
           colorScheme: tg.colorScheme,
           themeParams: tg.themeParams
+        });
+
+        // Проверяем доступность API методов
+        console.log('🔧 TELEGRAM: Проверяю доступность API методов:', {
+          hasMainButton: !!tg.MainButton,
+          hasBackButton: !!tg.BackButton,
+          hasClosingConfirmation: typeof tg.enableClosingConfirmation === 'function',
+          hasHeaderColor: typeof tg.setHeaderColor === 'function',
+          hasBackgroundColor: typeof tg.setBackgroundColor === 'function'
         });
       } else {
         console.log('Telegram Web App not available, running in browser mode');
@@ -2957,8 +3003,35 @@
         }
       });
 
-      // Добавляем кластер группу на карту
-      map.addLayer(markerClusterGroup);
+              // Добавляем кластер группу на карту
+        map.addLayer(markerClusterGroup);
+
+        // Простая защита от свайпов вниз (если официальные API не сработают)
+        if (window.Telegram && window.Telegram.WebApp) {
+          console.log('🔧 TELEGRAM: Добавляю дополнительную защиту от свайпов');
+
+          let startY = 0;
+
+          document.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 1) {
+              startY = e.touches[0].clientY;
+            }
+          }, { passive: true });
+
+          document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 1) {
+              const currentY = e.touches[0].clientY;
+              const deltaY = currentY - startY;
+
+              // Блокируем только явные свайпы вниз
+              if (deltaY > 100) {
+                console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY);
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }
+          }, { passive: false });
+        }
 
       // Базовые слои
       lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
