@@ -47,19 +47,20 @@
             height: calc(100% + 1px);
         }
 
+        /* Стили для карты в sticky контейнере */
         #map {
-            height: 100vh; /* Full viewport height */
-            width: 100vw; /* Full viewport width */
-            border: none; /* Remove border for full screen */
-            border-radius: 0; /* Remove rounded corners for full screen */
-            box-shadow: none; /* Remove shadow for full screen */
-            overflow: hidden; /* Clip overflowing content */
-            background-color: white; /* Map background color */
-            margin: 0; /* Remove margins for full screen */
-            position: fixed; /* Fixed positioning for full screen */
-            top: 0; /* Position at top */
-            left: 0; /* Position at left */
-            z-index: 1; /* Ensure map is above other elements */
+            height: 100vh;
+            width: 100vw;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            overflow: hidden;
+            background-color: white;
+            margin: 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
         }
 
         /* Ensure map doesn't overlap with filters */
@@ -2872,7 +2873,13 @@
 <!-- Side Panel Overlay -->
 <div class="side-panel-overlay" id="sidePanelOverlay" onclick="toggleSidePanel()"></div>
 
-<div id="map"></div>
+<!-- Sticky App Container -->
+<div id="wrap" class="mobile-wrap">
+    <div id="content" class="mobile-content">
+        <!-- Map Container -->
+        <div id="map"></div>
+    </div>
+</div>
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -2895,14 +2902,23 @@
       if (window.Telegram && window.Telegram.WebApp) {
         const tg = window.Telegram.WebApp;
 
+        // Отключаем вертикальные свайпы через allow_vertical_swipe = false
+        console.log('🔧 TELEGRAM: Устанавливаю allow_vertical_swipe = false');
+        if (typeof tg.allow_vertical_swipe !== 'undefined') {
+          tg.allow_vertical_swipe = false;
+          console.log('🔧 TELEGRAM: allow_vertical_swipe успешно установлен в false');
+        } else {
+          console.log('🔧 TELEGRAM: allow_vertical_swipe не поддерживается в этой версии');
+        }
+
         // Инициализируем Web App
         tg.ready();
 
         // Устанавливаем полноэкранный режим
         tg.expand();
 
-        // Отключаем вертикальные свайпы для предотвращения сворачивания
-        console.log('🔧 TELEGRAM: Отключаю вертикальные свайпы');
+        // Отключаем вертикальные свайпы через официальный API
+        console.log('🔧 TELEGRAM: Отключаю вертикальные свайпы через allow_vertical_swipe = false');
         if (tg.setHeaderColor) {
           tg.setHeaderColor('#ffffff');
         }
@@ -2921,6 +2937,22 @@
         // Включаем подтверждение закрытия
         console.log('🔧 TELEGRAM: Включаю подтверждение закрытия Web App');
         tg.enableClosingConfirmation();
+
+        // Применяем Sticky App CSS для предотвращения сворачивания
+        console.log('🔧 TELEGRAM: Применяю Sticky App CSS для предотвращения сворачивания');
+
+        // Проверяем платформу - некоторые версии Telegram не нуждаются в sticky CSS
+        const platform = tg.platform;
+        if (['macos', 'tdesktop', 'weba', 'web', 'webk'].includes(platform)) {
+          console.log('🔧 TELEGRAM: Платформа', platform, '- sticky CSS не нужен');
+        } else {
+          console.log('🔧 TELEGRAM: Платформа', platform, '- применяю sticky CSS');
+          document.body.classList.add('mobile-body');
+          document.getElementById('wrap').classList.add('mobile-wrap');
+          document.getElementById('content').classList.add('mobile-content');
+        }
+
+
 
         // Устанавливаем тему
         if (tg.colorScheme === 'dark') {
@@ -2941,7 +2973,8 @@
           hasBackButton: !!tg.BackButton,
           hasClosingConfirmation: typeof tg.enableClosingConfirmation === 'function',
           hasHeaderColor: typeof tg.setHeaderColor === 'function',
-          hasBackgroundColor: typeof tg.setBackgroundColor === 'function'
+          hasBackgroundColor: typeof tg.setBackgroundColor === 'function',
+          allowVerticalSwipe: tg.allow_vertical_swipe
         });
       } else {
         console.log('Telegram Web App not available, running in browser mode');
@@ -3006,7 +3039,7 @@
               // Добавляем кластер группу на карту
         map.addLayer(markerClusterGroup);
 
-        // Простая защита от свайпов вниз (если официальные API не сработают)
+                // Дополнительная защита от свайпов вниз (если sticky CSS не сработает)
         if (window.Telegram && window.Telegram.WebApp) {
           console.log('🔧 TELEGRAM: Добавляю дополнительную защиту от свайпов');
 
@@ -3023,11 +3056,19 @@
               const currentY = e.touches[0].clientY;
               const deltaY = currentY - startY;
 
-              // Блокируем только явные свайпы вниз
-              if (deltaY > 100) {
-                console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY);
+              // Блокируем только очень явные свайпы вниз (>150px)
+              if (deltaY > 150) {
+                console.log('🔧 TELEGRAM: Блокирую явный свайп вниз - deltaY:', deltaY);
                 e.preventDefault();
                 e.stopPropagation();
+
+                // Показываем предупреждение
+                if (tg.MainButton) {
+                  tg.MainButton.setText('⚠️ Свайп заблокирован');
+                  setTimeout(() => {
+                    tg.MainButton.setText('🗺️ Карта активна');
+                  }, 1000);
+                }
               }
             }
           }, { passive: false });
