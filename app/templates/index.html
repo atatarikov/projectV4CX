@@ -93,6 +93,39 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Дополнительная защита от свайпов */
+        html, body {
+            overscroll-behavior: none !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Блокируем все возможные способы скролла */
+        * {
+            overscroll-behavior: none !important;
+        }
+
+        /* Специально для мобильных устройств */
+        @media (max-width: 768px) {
+            html, body {
+                position: fixed !important;
+                overflow: hidden !important;
+                overscroll-behavior: none !important;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
+        /* Блокируем все свайпы на карте */
+        #map {
+            overscroll-behavior: none !important;
+            touch-action: pan-x pan-y !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
         /* Стили для MainButton */
         .telegram-main-button {
             position: fixed;
@@ -2915,6 +2948,22 @@
           console.log('🔧 TELEGRAM: MainButton кликнута пользователем');
         });
 
+        // Дополнительная защита от сворачивания
+        console.log('🔧 TELEGRAM: Настраиваю дополнительные параметры для предотвращения сворачивания');
+
+        // Устанавливаем максимальную высоту для предотвращения скролла
+        tg.setHeaderColor('#ffffff');
+        tg.setBackgroundColor('#ffffff');
+
+        // Показываем BackButton для дополнительной навигации
+        if (tg.BackButton) {
+          tg.BackButton.show();
+          tg.BackButton.onClick(() => {
+            console.log('🔧 TELEGRAM: BackButton кликнута');
+            // Можно добавить логику возврата
+          });
+        }
+
         // Включаем подтверждение закрытия
         console.log('🔧 TELEGRAM: Включаю подтверждение закрытия Web App');
         tg.enableClosingConfirmation();
@@ -3005,7 +3054,7 @@
       // Добавляем кластер группу на карту
       map.addLayer(markerClusterGroup);
 
-            // Предотвращаем сворачивание при свайпах
+                  // Предотвращаем сворачивание при свайпах
       document.addEventListener('DOMContentLoaded', function() {
         if (window.Telegram && window.Telegram.WebApp) {
           console.log('🔧 TELEGRAM: Инициализирую обработчики жестов для предотвращения сворачивания');
@@ -3013,10 +3062,13 @@
           // Предотвращаем нежелательные жесты
           let startY = 0;
           let startX = 0;
+          let isBlocking = false;
 
+          // Блокируем все свайпы вниз на уровне документа
           document.addEventListener('touchstart', function(e) {
             startY = e.touches[0].clientY;
             startX = e.touches[0].clientX;
+            isBlocking = false;
             console.log('🔧 TELEGRAM: Touch start - Y:', startY, 'X:', startX);
           }, { passive: true });
 
@@ -3026,24 +3078,52 @@
             const deltaY = currentY - startY;
             const deltaX = currentX - startX;
 
-            // Если свайп вниз слишком большой, предотвращаем
-            if (deltaY > 150 && Math.abs(deltaX) < 100) {
+            // Более агрессивная блокировка свайпов вниз
+            if (deltaY > 50 && Math.abs(deltaX) < 150 && !isBlocking) {
               console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY, 'deltaX:', deltaX);
               e.preventDefault();
               e.stopPropagation();
+              isBlocking = true;
+
+              // Дополнительная защита - показываем MainButton
+              if (window.Telegram && window.Telegram.WebApp) {
+                const tg = window.Telegram.WebApp;
+                tg.MainButton.show();
+                tg.MainButton.setText('⚠️ Свайп заблокирован');
+                setTimeout(() => {
+                  tg.MainButton.setText('🗺️ Карта активна');
+                }, 1000);
+              }
             }
           }, { passive: false });
 
-          // Предотвращаем сворачивание при скролле
+          // Блокируем скролл на уровне документа
           document.addEventListener('scroll', function(e) {
-            if (window.scrollY <= 0) {
-              console.log('🔧 TELEGRAM: Блокирую скролл вверх для предотвращения сворачивания');
+            console.log('🔧 TELEGRAM: Попытка скролла заблокирована');
+            e.preventDefault();
+            e.stopPropagation();
+            window.scrollTo(0, 0);
+          }, { passive: false });
+
+          // Дополнительная защита - блокируем wheel события
+          document.addEventListener('wheel', function(e) {
+            if (e.deltaY > 0) { // скролл вниз
+              console.log('🔧 TELEGRAM: Блокирую wheel скролл вниз');
               e.preventDefault();
               e.stopPropagation();
             }
           }, { passive: false });
 
-          console.log('🔧 TELEGRAM: Обработчики жестов успешно добавлены');
+          // Блокируем keydown события для стрелок
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+              console.log('🔧 TELEGRAM: Блокирую клавишу вниз');
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, { passive: false });
+
+          console.log('🔧 TELEGRAM: Агрессивные обработчики жестов успешно добавлены');
         }
       });
 
@@ -3195,7 +3275,7 @@
         }
       }
 
-      // Функция для проверки активных фильтров
+            // Функция для проверки активных фильтров
       function checkActiveFilters() {
         const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked');
         const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked');
@@ -3209,6 +3289,37 @@
         });
 
         return hasFilters;
+      }
+
+      // Функция для принудительного предотвращения сворачивания
+      function preventCollapsing() {
+        if (window.Telegram && window.Telegram.WebApp) {
+          const tg = window.Telegram.WebApp;
+
+          console.log('🔧 TELEGRAM: Принудительно предотвращаю сворачивание');
+
+          // Показываем MainButton
+          tg.MainButton.show();
+          tg.MainButton.setText('🔒 Защищено от сворачивания');
+
+          // Блокируем скролл
+          window.scrollTo(0, 0);
+
+          // Дополнительная защита через CSS
+          document.body.style.overflow = 'hidden';
+          document.body.style.position = 'fixed';
+          document.body.style.width = '100%';
+          document.body.style.height = '100%';
+
+          setTimeout(() => {
+            tg.MainButton.setText('🗺️ Карта активна');
+          }, 2000);
+        }
+      }
+
+      // Запускаем защиту каждые 5 секунд
+      if (window.Telegram && window.Telegram.WebApp) {
+        setInterval(preventCollapsing, 5000);
       }
 
       // Обновление стадии обучения
@@ -4405,13 +4516,6 @@
 
         // No longer needed - we have static HTML
       }
-
-
-
-
-
-
-
 
       // Populate combined user checkboxes
       function populateCombinedUserCheckboxes() {
