@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8"/>
     <title>Карта локаций</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <meta name="telegram-web-app-ready" content="true"/>
     <meta name="telegram-web-app-theme-color" content="#ffffff"/>
     <meta name="telegram-web-app-bg-color" content="#ffffff"/>
@@ -29,9 +29,6 @@
             padding: 0; /* Remove padding for full screen */
             height: 100vh; /* Full viewport height */
             overflow: hidden; /* Prevent scrolling */
-            overscroll-behavior: none;
-            -webkit-overflow-scrolling: touch;
-            touch-action: manipulation;
         }
 
         #map {
@@ -47,8 +44,6 @@
             top: 0; /* Position at top */
             left: 0; /* Position at left */
             z-index: 1; /* Ensure map is above other elements */
-            overscroll-behavior: none;
-            touch-action: pan-x pan-y;
         }
 
         /* Ensure map doesn't overlap with filters */
@@ -84,22 +79,6 @@
 
         .leaflet-control-attribution {
           display: none;
-        }
-
-        /* Предотвращаем нежелательные жесты */
-        * {
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* Стили для MainButton */
-        .telegram-main-button {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1000;
         }
 
         .leaflet-marker-icon img {
@@ -2906,34 +2885,10 @@
         // Устанавливаем полноэкранный режим
         tg.expand();
 
-        // Показываем главную кнопку для предотвращения сворачивания
-        console.log('🔧 TELEGRAM: Показываю MainButton для предотвращения сворачивания');
-        tg.MainButton.show();
-        tg.MainButton.setText('🗺️ Карта активна');
-        tg.MainButton.onClick(() => {
-          // Можно добавить функционал при клике
-          console.log('🔧 TELEGRAM: MainButton кликнута пользователем');
-        });
-
-        // Включаем подтверждение закрытия
-        console.log('🔧 TELEGRAM: Включаю подтверждение закрытия Web App');
-        tg.enableClosingConfirmation();
-
         // Устанавливаем тему
         if (tg.colorScheme === 'dark') {
           document.body.classList.add('dark-theme');
         }
-
-        // Автоматическое переключение темы
-        console.log('🔧 TELEGRAM: Регистрирую обработчик изменения темы');
-        tg.onEvent('themeChanged', () => {
-          console.log('🔧 TELEGRAM: Тема изменена на:', tg.colorScheme);
-          if (tg.colorScheme === 'dark') {
-            document.body.classList.add('dark-theme');
-          } else {
-            document.body.classList.remove('dark-theme');
-          }
-        });
 
         // Логируем информацию о Web App
         console.log('Telegram Web App initialized:', {
@@ -3005,48 +2960,6 @@
       // Добавляем кластер группу на карту
       map.addLayer(markerClusterGroup);
 
-            // Предотвращаем сворачивание при свайпах
-      document.addEventListener('DOMContentLoaded', function() {
-        if (window.Telegram && window.Telegram.WebApp) {
-          console.log('🔧 TELEGRAM: Инициализирую обработчики жестов для предотвращения сворачивания');
-
-          // Предотвращаем нежелательные жесты
-          let startY = 0;
-          let startX = 0;
-
-          document.addEventListener('touchstart', function(e) {
-            startY = e.touches[0].clientY;
-            startX = e.touches[0].clientX;
-            console.log('🔧 TELEGRAM: Touch start - Y:', startY, 'X:', startX);
-          }, { passive: true });
-
-          document.addEventListener('touchmove', function(e) {
-            const currentY = e.touches[0].clientY;
-            const currentX = e.touches[0].clientX;
-            const deltaY = currentY - startY;
-            const deltaX = currentX - startX;
-
-            // Если свайп вниз слишком большой, предотвращаем
-            if (deltaY > 150 && Math.abs(deltaX) < 100) {
-              console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY, 'deltaX:', deltaX);
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }, { passive: false });
-
-          // Предотвращаем сворачивание при скролле
-          document.addEventListener('scroll', function(e) {
-            if (window.scrollY <= 0) {
-              console.log('🔧 TELEGRAM: Блокирую скролл вверх для предотвращения сворачивания');
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }, { passive: false });
-
-          console.log('🔧 TELEGRAM: Обработчики жестов успешно добавлены');
-        }
-      });
-
       // Базовые слои
       lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
         attribution: '&copy; OpenStreetMap contributors, CartoDB',
@@ -3099,13 +3012,6 @@
       function toggleTheme() {
         const next = (currentThemeIndex + 1) % themes.length;
         setTheme(next);
-
-        // Update MainButton to show theme change
-        if (window.Telegram && window.Telegram.WebApp) {
-          const tg = window.Telegram.WebApp;
-          console.log('🔧 TELEGRAM: Даю тактильный отклик при смене темы');
-          tg.HapticFeedback.impactOccurred('light');
-        }
       }
       window.toggleTheme = toggleTheme; // чтобы onclick в разметке работал
 
@@ -3126,13 +3032,6 @@
 
         // Переключаем режим маркеров
         switchMarkersMode();
-
-        // Haptic feedback
-        if (window.Telegram && window.Telegram.WebApp) {
-          const tg = window.Telegram.WebApp;
-          console.log('🔧 TELEGRAM: Даю тактильный отклик при переключении кластеризации');
-          tg.HapticFeedback.impactOccurred('medium');
-        }
       }
       window.toggleClustering = toggleClustering; // чтобы onclick в разметке работал
 
@@ -3168,47 +3067,6 @@
         notification.style.display = 'block';
         notification.style.backgroundColor = isError ? '#ffebee' : '#e8f5e9';
         setTimeout(() => { notification.style.display = 'none'; }, 5000);
-      }
-
-      // Управление MainButton для предотвращения сворачивания
-      function updateMainButton(text, isActive = true) {
-        if (window.Telegram && window.Telegram.WebApp) {
-          const tg = window.Telegram.WebApp;
-          if (isActive) {
-            console.log('🔧 TELEGRAM: Показываю MainButton с текстом:', text || '🗺️ Карта активна');
-            tg.MainButton.show();
-            tg.MainButton.setText(text || '🗺️ Карта активна');
-          } else {
-            console.log('🔧 TELEGRAM: Скрываю MainButton');
-            tg.MainButton.hide();
-          }
-        }
-      }
-
-      // Функция для показа/скрытия MainButton при фильтрации
-      function toggleMainButtonVisibility(hasFilters) {
-        console.log('🔧 TELEGRAM: Обновляю MainButton - фильтры активны:', hasFilters);
-        if (hasFilters) {
-          updateMainButton('🔍 Фильтры применены');
-        } else {
-          updateMainButton('🗺️ Карта активна');
-        }
-      }
-
-      // Функция для проверки активных фильтров
-      function checkActiveFilters() {
-        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked');
-        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked');
-        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked');
-
-        const hasFilters = userCheckboxes.length > 0 || groupCheckboxes.length > 0 || tagCheckboxes.length > 0;
-        console.log('🔧 TELEGRAM: Проверка активных фильтров - результат:', hasFilters, {
-          users: userCheckboxes.length,
-          groups: groupCheckboxes.length,
-          tags: tagCheckboxes.length
-        });
-
-        return hasFilters;
       }
 
       // Обновление стадии обучения
@@ -3278,14 +3136,6 @@
                 .join(', ');
               showNotification(`Применяю фильтр по тегам: ${tagNames}`, false);
             }
-
-            // Update MainButton to show filters are active
-            console.log('🔧 TELEGRAM: Обновляю MainButton - фильтры активны');
-            toggleMainButtonVisibility(true);
-          } else {
-            // No filters active, show default MainButton
-            console.log('🔧 TELEGRAM: Обновляю MainButton - фильтры неактивны');
-            toggleMainButtonVisibility(false);
           }
 
           // Build URL with filters if specified
@@ -4640,11 +4490,6 @@
         // Load all locations after clearing filters
         console.log('All filters cleared, loading all locations');
         showNotification('Все фильтры очищены, загружаю все локации', false);
-
-        // Update MainButton to show no filters are active
-        console.log('🔧 TELEGRAM: Очистка всех фильтров - обновляю MainButton');
-        toggleMainButtonVisibility(false);
-
         loadMapData();
       }
 
@@ -4994,11 +4839,6 @@
 
         // Show notification
         showNotification('Фильтр по пользователям очищен', false);
-
-        // Check if any filters are still active and update MainButton
-        console.log('🔧 TELEGRAM: Очистка фильтра пользователей - проверяю оставшиеся фильтры');
-        const hasActiveFilters = checkActiveFilters();
-        toggleMainButtonVisibility(hasActiveFilters);
       }
 
       // Clear group filter
@@ -5011,11 +4851,6 @@
 
         // Show notification
         showNotification('Фильтр по группам очищен', false);
-
-        // Check if any filters are still active and update MainButton
-        console.log('🔧 TELEGRAM: Очистка фильтра групп - проверяю оставшиеся фильтры');
-        const hasActiveFilters = checkActiveFilters();
-        toggleMainButtonVisibility(hasActiveFilters);
       }
 
       // Clear tag filter
@@ -5027,12 +4862,7 @@
         updateCombinedTagSelection();
 
         // Show notification
-        showNotification('Фильтр по тегам очищены', false);
-
-        // Check if any filters are still active and update MainButton
-        console.log('🔧 TELEGRAM: Очистка фильтра тегов - проверяю оставшиеся фильтры');
-        const hasActiveFilters = checkActiveFilters();
-        toggleMainButtonVisibility(hasActiveFilters);
+        showNotification('Фильтр по тегам очищен', false);
       }
 
       // Apply user filter
