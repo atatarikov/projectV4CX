@@ -122,8 +122,21 @@
         /* Блокируем все свайпы на карте */
         #map {
             overscroll-behavior: none !important;
-            touch-action: pan-x pan-y !important;
+            touch-action: manipulation !important;
             -webkit-overflow-scrolling: touch;
+            /* Разрешаем multi-touch для карты */
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* Специальные стили для multi-touch на карте */
+        #map * {
+            touch-action: manipulation;
+        }
+
+        /* Разрешаем pinch-to-zoom на карте */
+        .leaflet-container {
+            touch-action: manipulation;
         }
 
         /* Стили для MainButton */
@@ -3051,6 +3064,28 @@
         }
       });
 
+      // Настройка карты для лучшей работы с multi-touch
+      console.log('🔧 TELEGRAM: Настраиваю карту для multi-touch жестов');
+
+      // После инициализации карты добавляем специальные настройки
+      map.on('load', function() {
+        console.log('🔧 TELEGRAM: Карта загружена, настраиваю multi-touch');
+
+        // Разрешаем все жесты на карте
+        map.getContainer().style.touchAction = 'manipulation';
+
+        // Отключаем нашу блокировку для элементов карты
+        const mapContainer = map.getContainer();
+        if (mapContainer) {
+          mapContainer.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 2) {
+              console.log('🔧 TELEGRAM: Карта: разрешаю pinch-to-zoom');
+              e.stopPropagation(); // Предотвращаем нашу блокировку
+            }
+          }, { passive: true });
+        }
+      });
+
       // Добавляем кластер группу на карту
       map.addLayer(markerClusterGroup);
 
@@ -3064,36 +3099,64 @@
           let startX = 0;
           let isBlocking = false;
 
-          // Блокируем все свайпы вниз на уровне документа
+                    // Умная обработка жестов с поддержкой multi-touch
           document.addEventListener('touchstart', function(e) {
-            startY = e.touches[0].clientY;
-            startX = e.touches[0].clientX;
-            isBlocking = false;
-            console.log('🔧 TELEGRAM: Touch start - Y:', startY, 'X:', startX);
+            const touchCount = e.touches.length;
+
+            if (touchCount === 1) {
+              // Одиночное касание - отслеживаем для блокировки свайпа вниз
+              startY = e.touches[0].clientY;
+              startX = e.touches[0].clientX;
+              isBlocking = false;
+              console.log('🔧 TELEGRAM: Touch start (один палец) - Y:', startY, 'X:', startX);
+            } else if (touchCount === 2) {
+              // Два пальца - разрешаем для карты
+              console.log('🔧 TELEGRAM: Touch start (два пальца) - разрешаю для карты');
+              isBlocking = false;
+            } else {
+              // Больше двух пальцев - блокируем
+              console.log('🔧 TELEGRAM: Touch start (много пальцев) - блокирую');
+              e.preventDefault();
+              e.stopPropagation();
+            }
           }, { passive: true });
 
           document.addEventListener('touchmove', function(e) {
-            const currentY = e.touches[0].clientY;
-            const currentX = e.touches[0].clientX;
-            const deltaY = currentY - startY;
-            const deltaX = currentX - startX;
+            const touchCount = e.touches.length;
 
-            // Более агрессивная блокировка свайпов вниз
-            if (deltaY > 50 && Math.abs(deltaX) < 150 && !isBlocking) {
-              console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY, 'deltaX:', deltaX);
+            if (touchCount === 1 && !isBlocking) {
+              // Одиночное касание - проверяем на свайп вниз
+              const currentY = e.touches[0].clientY;
+              const currentX = e.touches[0].clientX;
+              const deltaY = currentY - startY;
+              const deltaX = currentX - startX;
+
+              // Блокируем только явные свайпы вниз
+              if (deltaY > 80 && Math.abs(deltaX) < 120) {
+                console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY, 'deltaX:', deltaX);
+                e.preventDefault();
+                e.stopPropagation();
+                isBlocking = true;
+
+                // Показываем предупреждение
+                if (window.Telegram && window.Telegram.WebApp) {
+                  const tg = window.Telegram.WebApp;
+                  tg.MainButton.show();
+                  tg.MainButton.setText('⚠️ Свайп заблокирован');
+                  setTimeout(() => {
+                    tg.MainButton.setText('🗺️ Карта активна');
+                  }, 1000);
+                }
+              }
+            } else if (touchCount === 2) {
+              // Два пальца - разрешаем для карты (зум, поворот)
+              console.log('🔧 TELEGRAM: Multi-touch жесты разрешены для карты');
+              // Не блокируем - позволяем карте обрабатывать
+            } else if (touchCount > 2) {
+              // Больше двух пальцев - блокируем
+              console.log('🔧 TELEGRAM: Блокирую multi-touch жесты (>2 пальцев)');
               e.preventDefault();
               e.stopPropagation();
-              isBlocking = true;
-
-              // Дополнительная защита - показываем MainButton
-              if (window.Telegram && window.Telegram.WebApp) {
-                const tg = window.Telegram.WebApp;
-                tg.MainButton.show();
-                tg.MainButton.setText('⚠️ Свайп заблокирован');
-                setTimeout(() => {
-                  tg.MainButton.setText('🗺️ Карта активна');
-                }, 1000);
-              }
             }
           }, { passive: false });
 
@@ -3104,6 +3167,37 @@
             e.stopPropagation();
             window.scrollTo(0, 0);
           }, { passive: false });
+
+          // Специальная обработка для карты - разрешаем multi-touch
+          const mapElement = document.getElementById('map');
+          if (mapElement) {
+            console.log('🔧 TELEGRAM: Настраиваю специальные обработчики для карты');
+
+            // Разрешаем все жесты на карте
+            mapElement.addEventListener('touchstart', function(e) {
+              const touchCount = e.touches.length;
+              if (touchCount === 2) {
+                console.log('🔧 TELEGRAM: Карта: разрешаю pinch-to-zoom');
+                // Разрешаем для карты
+              } else if (touchCount > 2) {
+                console.log('🔧 TELEGRAM: Карта: блокирую >2 пальцев');
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }, { passive: false });
+
+            mapElement.addEventListener('touchmove', function(e) {
+              const touchCount = e.touches.length;
+              if (touchCount === 2) {
+                console.log('🔧 TELEGRAM: Карта: разрешаю multi-touch жесты');
+                // Разрешаем для карты
+              } else if (touchCount > 2) {
+                console.log('🔧 TELEGRAM: Карта: блокирую >2 пальцев');
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }, { passive: false });
+          }
 
           // Дополнительная защита - блокируем wheel события
           document.addEventListener('wheel', function(e) {
@@ -3320,6 +3414,46 @@
       // Запускаем защиту каждые 5 секунд
       if (window.Telegram && window.Telegram.WebApp) {
         setInterval(preventCollapsing, 5000);
+      }
+
+      // Функция для мониторинга multi-touch жестов
+      function monitorMultiTouch() {
+        if (window.Telegram && window.Telegram.WebApp) {
+          const tg = window.Telegram.WebApp;
+
+          // Отслеживаем количество активных касаний
+          let activeTouches = 0;
+
+          document.addEventListener('touchstart', function(e) {
+            activeTouches = e.touches.length;
+            console.log('🔧 TELEGRAM: Multi-touch мониторинг - активных касаний:', activeTouches);
+
+            if (activeTouches === 2) {
+              // Два пальца - показываем индикатор
+              tg.MainButton.setText('🔍 Два пальца - зум карты');
+            } else if (activeTouches > 2) {
+              // Много пальцев - предупреждение
+              tg.MainButton.setText('⚠️ Много пальцев');
+            }
+          }, { passive: true });
+
+          document.addEventListener('touchend', function(e) {
+            activeTouches = e.touches.length;
+            console.log('🔧 TELEGRAM: Multi-touch мониторинг - касаний после завершения:', activeTouches);
+
+            if (activeTouches === 0) {
+              // Нет касаний - возвращаем обычный текст
+              setTimeout(() => {
+                tg.MainButton.setText('🗺️ Карта активна');
+              }, 500);
+            }
+          }, { passive: true });
+        }
+      }
+
+      // Запускаем мониторинг multi-touch
+      if (window.Telegram && window.Telegram.WebApp) {
+        monitorMultiTouch();
       }
 
       // Обновление стадии обучения
