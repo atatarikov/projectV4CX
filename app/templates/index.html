@@ -47,6 +47,36 @@
             height: calc(100% + 1px);
         }
 
+        /* Агрессивная защита от свайпов */
+        html, body {
+            overscroll-behavior: none !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Блокируем все возможные способы скролла */
+        * {
+            overscroll-behavior: none !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Специально для мобильных устройств */
+        @media (max-width: 768px) {
+            html, body {
+                position: fixed !important;
+                overflow: hidden !important;
+                overscroll-behavior: none !important;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
         /* Стили для карты в sticky контейнере */
         #map {
             height: 100vh;
@@ -2976,6 +3006,35 @@
           hasBackgroundColor: typeof tg.setBackgroundColor === 'function',
           allowVerticalSwipe: tg.allow_vertical_swipe
         });
+
+        // Функция для принудительного предотвращения сворачивания
+        function preventCollapsing() {
+          console.log('🔧 TELEGRAM: Принудительно предотвращаю сворачивание');
+
+          // Показываем MainButton
+          if (tg.MainButton) {
+            tg.MainButton.show();
+            tg.MainButton.setText('🔒 Защищено от сворачивания');
+          }
+
+          // Блокируем скролл
+          window.scrollTo(0, 0);
+
+          // Дополнительная защита через CSS
+          document.body.style.overflow = 'hidden';
+          document.body.style.position = 'fixed';
+          document.body.style.width = '100%';
+          document.body.style.height = '100%';
+
+          setTimeout(() => {
+            if (tg.MainButton) {
+              tg.MainButton.setText('🗺️ Карта активна');
+            }
+          }, 2000);
+        }
+
+        // Запускаем защиту каждые 3 секунды
+        setInterval(preventCollapsing, 3000);
       } else {
         console.log('Telegram Web App not available, running in browser mode');
       }
@@ -3039,7 +3098,7 @@
               // Добавляем кластер группу на карту
         map.addLayer(markerClusterGroup);
 
-                // Дополнительная защита от свайпов вниз (если sticky CSS не сработает)
+                        // Дополнительная защита от свайпов вниз (если sticky CSS не сработает)
         if (window.Telegram && window.Telegram.WebApp) {
           console.log('🔧 TELEGRAM: Добавляю дополнительную защиту от свайпов');
 
@@ -3056,9 +3115,9 @@
               const currentY = e.touches[0].clientY;
               const deltaY = currentY - startY;
 
-              // Блокируем только очень явные свайпы вниз (>150px)
-              if (deltaY > 150) {
-                console.log('🔧 TELEGRAM: Блокирую явный свайп вниз - deltaY:', deltaY);
+              // Блокируем любые свайпы вниз начиная с 30px
+              if (deltaY > 30) {
+                console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY);
                 e.preventDefault();
                 e.stopPropagation();
 
@@ -3070,6 +3129,47 @@
                   }, 1000);
                 }
               }
+            }
+          }, { passive: false });
+
+          // Дополнительная агрессивная защита - блокируем все движения вниз
+          document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 1) {
+              const currentY = e.touches[0].clientY;
+              const deltaY = currentY - startY;
+
+              // Блокируем любые движения вниз больше 20px
+              if (deltaY > 20) {
+                console.log('🔧 TELEGRAM: Агрессивная блокировка - deltaY:', deltaY);
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }
+          }, { passive: false });
+
+          // Блокируем скролл на уровне документа
+          document.addEventListener('scroll', function(e) {
+            console.log('🔧 TELEGRAM: Блокирую скролл документа');
+            e.preventDefault();
+            e.stopPropagation();
+            window.scrollTo(0, 0);
+          }, { passive: false });
+
+          // Блокируем wheel события
+          document.addEventListener('wheel', function(e) {
+            if (e.deltaY > 0) { // скролл вниз
+              console.log('🔧 TELEGRAM: Блокирую wheel скролл вниз');
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, { passive: false });
+
+          // Блокируем keydown события для стрелок
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+              console.log('🔧 TELEGRAM: Блокирую клавишу вниз');
+              e.preventDefault();
+              e.stopPropagation();
             }
           }, { passive: false });
         }
