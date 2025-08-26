@@ -697,7 +697,7 @@ def register_handlers(bot: TeleBot):
 
     # === ОБРАБОТЧИКИ СОСТОЯНИЙ РЕДАКТИРОВАНИЯ ===
 
-    @bot.message_handler(func=lambda message: True)
+    @bot.message_handler(state=EditLocationState.description)
     def receive_edit_description(message: Message):
         """Получить новое описание для редактирования"""
         user_id = int(message.from_user.id)
