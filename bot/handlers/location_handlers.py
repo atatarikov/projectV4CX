@@ -568,9 +568,15 @@ def register_handlers(bot: TeleBot):
         logger.info(f"Cached location_id {location_id} for user {user_id}")
 
         # Устанавливаем состояние для редактирования описания
-        bot.set_state(user_id, call.message.chat.id,
-                      EditLocationState.description)
+        bot.set_state(user_id, EditLocationState.description,
+                      call.message.chat.id)
         logger.info(f"Set EditLocationState.description for user {user_id}")
+
+        # Проверяем, что состояние действительно установлено
+        check_state = bot.get_state(user_id, call.message.chat.id)
+        logger.info(f"State after setting for user {user_id}: {check_state}")
+        logger.info(
+            f"EditLocationState.description value: {EditLocationState.description}")
 
         # Отправляем сообщение с location_id в callback_data кнопки "Отмена"
         message_text = EDIT_LOCATION_MESSAGES['description']
