@@ -719,6 +719,10 @@ def register_handlers(bot: TeleBot):
         logger.info(f"Message content type: {message.content_type}")
         logger.info(f"Message chat ID: {message.chat.id}")
 
+        # Проверяем текущее состояние пользователя
+        current_state = bot.get_state(user_id, message.chat.id)
+        logger.info(f"Current state for user {user_id}: {current_state}")
+
         # Получаем location_id из кэша
         chat_id = message.chat.id
         user_id = message.from_user.id
@@ -906,3 +910,13 @@ def register_handlers(bot: TeleBot):
             success_message,
             reply_markup=add_another_location(call.from_user)
         )
+
+    # === ОТЛАДОЧНЫЙ ОБРАБОТЧИК ===
+    @bot.message_handler(func=lambda message: True)
+    def debug_all_messages(message: Message):
+        """Отладочный обработчик для всех сообщений"""
+        user_id = message.from_user.id
+        current_state = bot.get_state(user_id, message.chat.id)
+        logger.info(
+            f"DEBUG: Message from user {user_id}, state: {current_state}, text: {message.text}")
+        # Не обрабатываем сообщение, просто логируем
