@@ -567,6 +567,11 @@ def register_handlers(bot: TeleBot):
         edit_location_cache[user_id] = location_id
         logger.info(f"Cached location_id {location_id} for user {user_id}")
 
+        # Устанавливаем состояние для редактирования описания
+        bot.set_state(user_id, call.message.chat.id,
+                      EditLocationState.description)
+        logger.info(f"Set EditLocationState.description for user {user_id}")
+
         # Отправляем сообщение с location_id в callback_data кнопки "Отмена"
         message_text = EDIT_LOCATION_MESSAGES['description']
 
@@ -689,6 +694,12 @@ def register_handlers(bot: TeleBot):
         logger.info(
             f"User {user_id} cancelling edit for location {location_id}")
 
+        # Очищаем состояние и кэш при отмене
+        bot.delete_state(user_id, call.message.chat.id)
+        if user_id in edit_location_cache:
+            del edit_location_cache[user_id]
+        logger.info(f"Cleared state and cache for user {user_id}")
+
         bot.send_message(
             call.message.chat.id,
             EDIT_LOCATION_MESSAGES['cancelled'],
@@ -740,6 +751,10 @@ def register_handlers(bot: TeleBot):
             return
 
         logger.info(f"Successfully updated location {location_id}")
+
+        # Очищаем состояние после успешного обновления
+        bot.delete_state(user_id, chat_id)
+        logger.info(f"Cleared state for user {user_id}")
 
         logger.info(f"Sending success message to user {user_id}")
 
