@@ -315,6 +315,25 @@
             grid-template-columns: 1fr 1fr;
             gap: 8px;
             align-items: start;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .popup-groups.collapsed, .popup-tags.collapsed {
+            max-height: 40px; /* Оставляем место для лейбла */
+            margin-top: 8px;
+        }
+
+        .popup-groups.collapsed .popup-group,
+        .popup-tags.collapsed .popup-tag {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .popup-groups.expanded, .popup-tags.expanded {
+            max-height: 200px;
+            opacity: 1;
         }
 
         .popup-groups-label, .popup-tags-label {
@@ -327,6 +346,34 @@
             margin-bottom: 8px;
             padding-bottom: 4px;
             border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .popup-groups-label:hover, .popup-tags-label:hover {
+            color: #374151;
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: -4px -8px 4px -8px;
+        }
+
+        .collapse-icon {
+            font-size: 12px;
+            transition: transform 0.3s ease;
+            color: #9ca3af;
+        }
+
+        .collapse-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .collapse-icon.expanded {
+            transform: rotate(0deg);
         }
 
         .popup-group {
@@ -2058,6 +2105,12 @@
           margin: 8px 0;
         }
 
+        .mobile-view .popup-groups.collapsed,
+        .mobile-view .popup-tags.collapsed {
+          max-height: 36px; /* Оставляем место для лейбла на мобильных */
+          margin-top: 4px;
+        }
+
         .mobile-view .popup-group,
         .mobile-view .popup-tag {
           padding: 8px 12px;
@@ -3670,8 +3723,10 @@
             let groupsHtml = '';
             console.log('Location groups:', loc.groups); // Debug logging
             if (loc.groups && loc.groups.length > 0) {
-              groupsHtml = '<div class="popup-groups">';
-              groupsHtml += '<span class="popup-groups-label">Группы</span>';
+              groupsHtml = '<div class="popup-groups collapsed">';
+              groupsHtml += '<span class="popup-groups-label" onclick="toggleSection(this.parentElement, \'groups\')">';
+              groupsHtml += 'Группы <span class="collapse-icon collapsed">▶</span>';
+              groupsHtml += '</span>';
               loc.groups.forEach(group => {
                 groupsHtml += `<span class="popup-group">${group}</span>`;
               });
@@ -3681,8 +3736,10 @@
             // Create tags HTML with label
             let tagsHtmlWithLabel = '';
             if (loc.tags && loc.tags.length > 0) {
-              tagsHtmlWithLabel = '<div class="popup-tags">';
-              tagsHtmlWithLabel += '<span class="popup-tags-label">Теги</span>';
+              tagsHtmlWithLabel = '<div class="popup-tags collapsed">';
+              tagsHtmlWithLabel += '<span class="popup-tags-label" onclick="toggleSection(this.parentElement, \'tags\')">';
+              tagsHtmlWithLabel += 'Теги <span class="collapse-icon collapsed">▶</span>';
+              tagsHtmlWithLabel += '</span>';
               loc.tags.forEach(tag => {
                 tagsHtmlWithLabel += `<span class="popup-tag">${tag.name}</span>`;
               });
@@ -5366,57 +5423,83 @@
         }
       }
 
-      // Demo popup function for testing without server
-      function showDemoPopup() {
-        if (!map) return;
+              // Demo popup function for testing without server
+        function showDemoPopup() {
+          if (!map) return;
 
-        // Create demo marker at Moscow center
-        const demoLocation = [55.7558, 37.6176];
-        const demoMarker = L.marker(demoLocation, {
-          icon: L.divIcon({
-            className: 'custom-icon',
-            html: '<div style="background-color: #ff6b6b; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
-            iconSize: [20, 20],
-            iconAnchor: [10, 10]
-          })
-        }).addTo(map);
+          // Create demo marker at Moscow center
+          const demoLocation = [55.7558, 37.6176];
+          const demoMarker = L.marker(demoLocation, {
+            icon: L.divIcon({
+              className: 'custom-icon',
+              html: '<div style="background-color: #ff6b6b; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+              iconSize: [20, 20],
+              iconAnchor: [10, 10]
+            })
+          }).addTo(map);
 
-        // Create demo popup content with groups and tags
-        const demoPopup = `
-          <div class="popup-header">
-            <img class="popup-avatar" src="https://i.pravatar.cc/80?img=32" alt="demo avatar" />
-            <div class="popup-username">
-              <a href="https://t.me/demo_user" target="_blank" class="popup-link">
-                demo_user
-              </a>
+          // Create demo popup content with groups and tags
+          const demoPopup = `
+            <div class="popup-header">
+              <img class="popup-avatar" src="https://i.pravatar.cc/80?img=32" alt="demo avatar" />
+              <div class="popup-username">
+                <a href="https://t.me/demo_user" target="_blank" class="popup-link">
+                  demo_user
+                </a>
+              </div>
             </div>
-          </div>
-          <div class="popup-description">
-            🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым легким стилем!
-          </div>
-          <div class="popup-groups">
-            <span class="popup-groups-label">Группы</span>
-            <span class="popup-group">Москва</span>
-            <span class="popup-group">Путешественники</span>
-            <span class="popup-group">Фотографы</span>
-            <span class="popup-group">Локальные</span>
-          </div>
-          <div class="popup-tags">
-            <span class="popup-tags-label">Теги</span>
-            <span class="popup-tag">Красивый вид</span>
-            <span class="popup-tag">История</span>
-            <span class="popup-tag">Архитектура</span>
-            <span class="popup-tag">Музей</span>
-          </div>
-        `;
+            <div class="popup-description">
+              🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым легким стилем!
+            </div>
+            <div class="popup-groups collapsed">
+              <span class="popup-groups-label" onclick="toggleSection(this.parentElement, 'groups')">
+                Группы <span class="collapse-icon collapsed">▶</span>
+              </span>
+              <span class="popup-group">Москва</span>
+              <span class="popup-group">Путешественники</span>
+              <span class="popup-group">Фотографы</span>
+              <span class="popup-group">Локальные</span>
+            </div>
+            <div class="popup-tags collapsed">
+              <span class="popup-tags-label" onclick="toggleSection(this.parentElement, 'tags')">
+                Теги <span class="collapse-icon collapsed">▶</span>
+              </span>
+              <span class="popup-tag">Красивый вид</span>
+              <span class="popup-tag">История</span>
+              <span class="popup-tag">Архитектура</span>
+              <span class="popup-tag">Музей</span>
+            </div>
+          `;
 
-        demoMarker.bindPopup(demoPopup).openPopup();
+          demoMarker.bindPopup(demoPopup).openPopup();
 
-        // Center map on demo location
-        map.setView(demoLocation, 13);
+          // Center map on demo location
+          map.setView(demoLocation, 13);
 
-        console.log('Demo popup created! Check the red marker in Moscow center.');
-      }
+          console.log('Demo popup created! Check the red marker in Moscow center.');
+        }
+
+        // Function to toggle section collapse/expand
+        function toggleSection(sectionElement, sectionType) {
+          const isCollapsed = sectionElement.classList.contains('collapsed');
+          const icon = sectionElement.querySelector('.collapse-icon');
+
+          if (isCollapsed) {
+            // Expand section
+            sectionElement.classList.remove('collapsed');
+            sectionElement.classList.add('expanded');
+            icon.classList.remove('collapsed');
+            icon.classList.add('expanded');
+            icon.textContent = '▼';
+          } else {
+            // Collapse section
+            sectionElement.classList.remove('expanded');
+            sectionElement.classList.add('collapsed');
+            icon.classList.remove('expanded');
+            icon.classList.add('collapsed');
+            icon.textContent = '▶';
+          }
+        }
 </script>
 </body>
 </html>

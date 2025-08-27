@@ -41,6 +41,25 @@
             grid-template-columns: 1fr 1fr;
             gap: 8px;
             align-items: start;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .popup-groups.collapsed, .popup-tags.collapsed {
+            max-height: 40px; /* Оставляем место для лейбла */
+            margin-top: 8px;
+        }
+
+        .popup-groups.collapsed .popup-group,
+        .popup-tags.collapsed .popup-tag {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .popup-groups.expanded, .popup-tags.expanded {
+            max-height: 200px;
+            opacity: 1;
         }
 
         .popup-groups-label, .popup-tags-label {
@@ -53,6 +72,34 @@
             margin-bottom: 8px;
             padding-bottom: 4px;
             border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .popup-groups-label:hover, .popup-tags-label:hover {
+            color: #374151;
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: -4px -8px 4px -8px;
+        }
+
+        .collapse-icon {
+            font-size: 12px;
+            transition: transform 0.3s ease;
+            color: #9ca3af;
+        }
+
+        .collapse-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .collapse-icon.expanded {
+            transform: rotate(0deg);
         }
 
         .popup-group {
@@ -231,16 +278,20 @@
             🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым стилем!
         </div>
 
-        <div class="popup-groups">
-            <span class="popup-groups-label">Группы</span>
+                        <div class="popup-groups collapsed">
+            <span class="popup-groups-label" onclick="toggleSection(this.parentElement, 'groups')">
+                Группы <span class="collapse-icon collapsed">▶</span>
+            </span>
             <span class="popup-group">Москва</span>
             <span class="popup-group">Путешественники</span>
             <span class="popup-group">Фотографы</span>
             <span class="popup-group">Локальные</span>
         </div>
-
-        <div class="popup-tags">
-            <span class="popup-tags-label">Теги</span>
+        
+        <div class="popup-tags collapsed">
+            <span class="popup-tags-label" onclick="toggleSection(this.parentElement, 'tags')">
+                Теги <span class="collapse-icon collapsed">▶</span>
+            </span>
             <span class="popup-tag">Красивый вид</span>
             <span class="popup-tag">История</span>
             <span class="popup-tag">Архитектура</span>
@@ -249,7 +300,7 @@
     </div>
 
     <script>
-        function toggleTheme() {
+                function toggleTheme() {
             const body = document.body;
             const button = document.querySelector('.theme-toggle');
 
@@ -259,6 +310,28 @@
             } else {
                 body.classList.add('dark-theme');
                 button.textContent = '☀️ Светлая тема';
+            }
+        }
+
+        // Function to toggle section collapse/expand
+        function toggleSection(sectionElement, sectionType) {
+            const isCollapsed = sectionElement.classList.contains('collapsed');
+            const icon = sectionElement.querySelector('.collapse-icon');
+
+            if (isCollapsed) {
+                // Expand section
+                sectionElement.classList.remove('collapsed');
+                sectionElement.classList.add('expanded');
+                icon.classList.remove('collapsed');
+                icon.classList.add('expanded');
+                icon.textContent = '▼';
+            } else {
+                // Collapse section
+                sectionElement.classList.remove('expanded');
+                sectionElement.classList.add('collapsed');
+                icon.classList.remove('expanded');
+                icon.classList.add('collapsed');
+                icon.textContent = '▶';
             }
         }
     </script>
