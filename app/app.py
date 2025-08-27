@@ -299,6 +299,11 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/landing")
+def landing():
+    return render_template("landing.html")
+
+
 @app.route('/images/<filename>')
 def serve_image(filename):
     return send_from_directory(SHARED_STORAGE_PATH, filename)
