@@ -310,6 +310,34 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
+        /* Groups styling */
+        .popup-groups {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .popup-groups-label {
+            font-weight: 600;
+            color: #495057;
+            margin-right: 8px;
+            font-size: 0.8em;
+        }
+
+        .popup-group {
+            background-color: #28a745;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 8px;
+            font-size: 0.7em;
+            font-weight: 500;
+            display: inline-block;
+            margin: 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
         /* Theme toggle positioning - separate from filters */
         .theme-toggle:not(.side-panel .theme-toggle) {
           position: absolute;
@@ -1957,6 +1985,17 @@
           font-size: 12px;
         }
 
+        .mobile-view .popup-groups {
+          justify-content: center;
+          gap: 8px;
+          margin: 8px 0;
+        }
+
+        .mobile-view .popup-group {
+          padding: 5px 8px;
+          font-size: 11px;
+        }
+
         /* Dark mode support for mobile */
         @media (prefers-color-scheme: dark) {
           .user-filter, .group-filter, .tag-filter, .filter-switcher, .theme-toggle, .notification {
@@ -3440,6 +3479,7 @@
               latitude: loc.latitude,
               longitude: loc.longitude,
               tags: loc.tags,
+              groups: loc.groups, // Add groups to logging
               active_filters: {
                 userIds: userIds || [],
                 groupIds: groupIds || [],
@@ -3565,6 +3605,18 @@
               tagsHtml += '</div>';
             }
 
+            // Create groups HTML if groups exist
+            let groupsHtml = '';
+            console.log('Location groups:', loc.groups); // Debug logging
+            if (loc.groups && loc.groups.length > 0) {
+              groupsHtml = '<div class="popup-groups">';
+              groupsHtml += '<span class="popup-groups-label">Группы:</span>';
+              loc.groups.forEach(group => {
+                groupsHtml += `<span class="popup-group">${group}</span>`;
+              });
+              groupsHtml += '</div>';
+            }
+
             const popup = `
                 <div class="popup-header">
                     <img class="popup-avatar" src="${finalAvatarUrl}" alt="avatar" />
@@ -3578,6 +3630,7 @@
                 <div class="popup-description">
                     ${loc.description}
                 </div>
+                ${groupsHtml}
                 ${tagsHtml}
             `;
             marker.bindPopup(popup);
