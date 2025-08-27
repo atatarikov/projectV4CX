@@ -306,36 +306,102 @@
             color: white;
             font-size: 0.8em;
             font-weight: bold;
-            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
-        /* Groups styling */
-        .popup-groups {
-            margin-top: 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            align-items: center;
+        /* Light Menu Style Groups and Tags */
+        .popup-groups, .popup-tags {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            align-items: start;
         }
 
-        .popup-groups-label {
-            font-weight: 600;
-            color: #495057;
-            margin-right: 8px;
+        .popup-groups-label, .popup-tags-label {
+            grid-column: 1 / -1;
+            font-weight: 500;
+            color: #6b7280;
             font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
         }
 
         .popup-group {
-            background-color: #28a745;
-            color: white;
-            padding: 3px 6px;
+            background: #dcfce7;
+            color: #166534;
+            padding: 6px 10px;
             border-radius: 8px;
-            font-size: 0.7em;
+            font-size: 0.75em;
             font-weight: 500;
-            display: inline-block;
-            margin: 2px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #86efac;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-group:hover {
+            background: #bbf7d0;
+            border-color: #4ade80;
+            transform: translateY(-1px);
+        }
+
+        .popup-tag {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #93c5fd;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-tag:hover {
+            background: #bfdbfe;
+            border-color: #60a5fa;
+            transform: translateY(-1px);
+        }
+
+        /* Dark theme support for groups and tags */
+        .dark-theme .popup-groups-label,
+        .dark-theme .popup-tags-label {
+            color: #9ca3af;
+            border-bottom-color: #4b5563;
+        }
+
+        .dark-theme .popup-group {
+            background: #065f46;
+            color: #a7f3d0;
+            border-color: #10b981;
+        }
+
+        .dark-theme .popup-group:hover {
+            background: #047857;
+            border-color: #34d399;
+        }
+
+        .dark-theme .popup-tag {
+            background: #1e3a8a;
+            color: #93c5fd;
+            border-color: #3b82f6;
+        }
+
+        .dark-theme .popup-tag:hover {
+            background: #1e40af;
+            border-color: #60a5fa;
         }
 
         /* Theme toggle positioning - separate from filters */
@@ -1985,15 +2051,18 @@
           font-size: 12px;
         }
 
-        .mobile-view .popup-groups {
-          justify-content: center;
-          gap: 8px;
+        .mobile-view .popup-groups,
+        .mobile-view .popup-tags {
+          grid-template-columns: 1fr;
+          gap: 6px;
           margin: 8px 0;
         }
 
-        .mobile-view .popup-group {
-          padding: 5px 8px;
-          font-size: 11px;
+        .mobile-view .popup-group,
+        .mobile-view .popup-tag {
+          padding: 8px 12px;
+          font-size: 12px;
+          min-height: 32px;
         }
 
         /* Dark mode support for mobile */
@@ -3595,26 +3664,29 @@
               }
             });
 
-            // Create popup with tags
-            let tagsHtml = '';
-            if (loc.tags && loc.tags.length > 0) {
-              tagsHtml = '<div class="popup-tags">';
-              loc.tags.forEach(tag => {
-                tagsHtml += `<span class="popup-tag" style="background-color: ${tag.color}">${tag.name}</span>`;
-              });
-              tagsHtml += '</div>';
-            }
+            // Create popup with tags (old code removed - now using tagsHtmlWithLabel below)
 
             // Create groups HTML if groups exist
             let groupsHtml = '';
             console.log('Location groups:', loc.groups); // Debug logging
             if (loc.groups && loc.groups.length > 0) {
               groupsHtml = '<div class="popup-groups">';
-              groupsHtml += '<span class="popup-groups-label">Группы:</span>';
+              groupsHtml += '<span class="popup-groups-label">Группы</span>';
               loc.groups.forEach(group => {
                 groupsHtml += `<span class="popup-group">${group}</span>`;
               });
               groupsHtml += '</div>';
+            }
+
+            // Create tags HTML with label
+            let tagsHtmlWithLabel = '';
+            if (loc.tags && loc.tags.length > 0) {
+              tagsHtmlWithLabel = '<div class="popup-tags">';
+              tagsHtmlWithLabel += '<span class="popup-tags-label">Теги</span>';
+              loc.tags.forEach(tag => {
+                tagsHtmlWithLabel += `<span class="popup-tag">${tag.name}</span>`;
+              });
+              tagsHtmlWithLabel += '</div>';
             }
 
             const popup = `
@@ -3631,7 +3703,7 @@
                     ${loc.description}
                 </div>
                 ${groupsHtml}
-                ${tagsHtml}
+                ${tagsHtmlWithLabel}
             `;
             marker.bindPopup(popup);
           }
@@ -4253,6 +4325,11 @@
 
         //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
         //addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
+
+        // Show demo popup for testing without server
+        setTimeout(() => {
+          showDemoPopup();
+        }, 2000);
       });
 
       // Handle window resize for responsive behavior
@@ -5287,6 +5364,58 @@
           unifiedFilter.classList.add('collapsed');
           unifiedFilterToggle.textContent = '▲';
         }
+      }
+
+      // Demo popup function for testing without server
+      function showDemoPopup() {
+        if (!map) return;
+
+        // Create demo marker at Moscow center
+        const demoLocation = [55.7558, 37.6176];
+        const demoMarker = L.marker(demoLocation, {
+          icon: L.divIcon({
+            className: 'custom-icon',
+            html: '<div style="background-color: #ff6b6b; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+          })
+        }).addTo(map);
+
+        // Create demo popup content with groups and tags
+        const demoPopup = `
+          <div class="popup-header">
+            <img class="popup-avatar" src="https://i.pravatar.cc/80?img=32" alt="demo avatar" />
+            <div class="popup-username">
+              <a href="https://t.me/demo_user" target="_blank" class="popup-link">
+                demo_user
+              </a>
+            </div>
+          </div>
+          <div class="popup-description">
+            🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым легким стилем!
+          </div>
+          <div class="popup-groups">
+            <span class="popup-groups-label">Группы</span>
+            <span class="popup-group">Москва</span>
+            <span class="popup-group">Путешественники</span>
+            <span class="popup-group">Фотографы</span>
+            <span class="popup-group">Локальные</span>
+          </div>
+          <div class="popup-tags">
+            <span class="popup-tags-label">Теги</span>
+            <span class="popup-tag">Красивый вид</span>
+            <span class="popup-tag">История</span>
+            <span class="popup-tag">Архитектура</span>
+            <span class="popup-tag">Музей</span>
+          </div>
+        `;
+
+        demoMarker.bindPopup(demoPopup).openPopup();
+
+        // Center map on demo location
+        map.setView(demoLocation, 13);
+
+        console.log('Demo popup created! Check the red marker in Moscow center.');
       }
 </script>
 </body>
