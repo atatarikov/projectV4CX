@@ -32,7 +32,10 @@ def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):
 
     markup.add(InlineKeyboardButton("Мои локации📍", callback_data="locations"))
 
-    # markup.add(InlineKeyboardButton("Мои группы 🤝", callback_data="my_groups"))
+    markup.add(InlineKeyboardButton("Мои группы 🤝", callback_data="my_groups"))
+
+    markup.add(InlineKeyboardButton(
+        "Присоединиться к группе 🔑", callback_data="join_group"))
 
     markup.add(InlineKeyboardButton(
         "Главное меню 🏠", callback_data="main_menu"))
@@ -190,12 +193,21 @@ def edit_cancel_keyboard(location_id=None):
 
 
 def admin_groups_keyboard():
-    markup = InlineKeyboardMarkup()
+    markup = InlineKeyboardMarkup(row_width=2)
     markup.add(
-        InlineKeyboardButton("Список моих групп",
+        InlineKeyboardButton("📋 Список моих групп",
                              callback_data="list_managed_groups"),
-        InlineKeyboardButton("Добавить новую группу",
+        InlineKeyboardButton("➕ Добавить новую группу",
                              callback_data="add_manage_group"),
+    )
+    markup.add(
+        InlineKeyboardButton("👥 Управление участниками",
+                             callback_data="manage_members"),
+        InlineKeyboardButton("🔑 Показать все токены",
+                             callback_data="show_all_tokens"),
+    )
+    markup.add(
+        InlineKeyboardButton("🔙 Назад", callback_data="main_menu")
     )
     return markup
 

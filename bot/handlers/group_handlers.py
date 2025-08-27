@@ -5,7 +5,7 @@ from telebot.types import CallbackQuery, Message
 import logging
 from config import BOT_NAME
 from utils.api import api_get, api_post, api_delete, handle_api_error
-from utils.states import AddGroupState
+from utils.states import AddGroupState, JoinGroupState
 from keyboards.inline import (
     admin_groups_keyboard,
     user_groups_keyboard,
@@ -17,6 +17,12 @@ from keyboards.inline import (
 logger = logging.getLogger(__name__)
 
 
+def is_admin_user(username: str) -> bool:
+    """Check if user is an admin (can create/manage groups)"""
+    admin_usernames = ["kvendingoldo", "tatarikov"]
+    return username in admin_usernames if username else False
+
+
 def register_handlers(bot: TeleBot):
 
     @bot.callback_query_handler(func=lambda call: call.data == "my_groups")
@@ -24,13 +30,14 @@ def register_handlers(bot: TeleBot):
         bot.answer_callback_query(call.id)
         result, e = api_get(f"user/{call.from_user.id}/groups")
         if e:
-            handle_api_error(bot, call.message.chat.id, call.message.message_id)
+            handle_api_error(bot, call.message.chat.id,
+                             call.message.message_id)
             return
         groups = result["data"]
         if not groups:
             bot.edit_message_text(
                 add_comm_main_menu(
-                    """🤔Вы не участвуете ни в одной группе.\nПопросите ссылку на вступление у администратора группы.🔑"""
+                    """🤔Вы не участвуете ни в одной группе.\nПопросите токен для вступления у администратора группы.🔑"""
                 ),
                 call.message.chat.id,
                 call.message.message_id,
@@ -51,6 +58,37 @@ def register_handlers(bot: TeleBot):
             )
         bot.send_message(call.message.chat.id, MAIN_MENU)
 
+    @bot.callback_query_handler(func=lambda call: call.data == "join_group")
+    def join_group_prompt(call: CallbackQuery):
+        """Prompt user to enter join token"""
+        bot.answer_callback_query(call.id)
+        bot.edit_message_text(
+            "Введите токен для вступления в группу:",
+            call.message.chat.id,
+            call.message.message_id,
+        )
+        bot.set_state(call.from_user.id, JoinGroupState.token,
+                      call.message.chat.id)
+
+    @bot.message_handler(state=JoinGroupState.token)
+    def receive_join_token(message: Message):
+        """Handle join token input"""
+        join_token = message.text.strip().upper()  # Convert to uppercase for consistency
+
+        payload = {"telegram_id": message.from_user.id,
+                   "join_token": join_token}
+
+        result, e = api_post("group/join-by-token", payload)
+
+        if e:
+            handle_api_error(bot, message.chat.id)
+            bot.delete_state(message.from_user.id, message.chat.id)
+            return
+
+        msg = result.get("message", "Не удалось присоединиться к группе.")
+        bot.send_message(message.chat.id, add_comm_main_menu(msg))
+        bot.delete_state(message.from_user.id, message.chat.id)
+
     @bot.callback_query_handler(func=lambda call: call.data.startswith("leave_group_"))
     def leave_group(call: CallbackQuery):
         bot.answer_callback_query(call.id)
@@ -61,17 +99,30 @@ def register_handlers(bot: TeleBot):
         )
 
         if e:
-            handle_api_error(bot, call.message.chat.id, call.message.message_id)
+            handle_api_error(bot, call.message.chat.id,
+                             call.message.message_id)
             return
 
         msg = result.get("message", "Ошибка при выходе из группы.")
         bot.edit_message_text(
-            add_comm_main_menu(msg), call.message.chat.id, call.message.message_id
+            add_comm_main_menu(
+                msg), call.message.chat.id, call.message.message_id
         )
 
     @bot.callback_query_handler(func=lambda call: call.data == "admin_groups")
     def admin_menu(call: CallbackQuery):
         bot.answer_callback_query(call.id)
+
+        # Check if user is admin
+        if not is_admin_user(call.from_user.username):
+            bot.edit_message_text(
+                add_comm_main_menu(
+                    "У вас нет прав для управления группами. Обратитесь к администратору."),
+                call.message.chat.id,
+                call.message.message_id,
+            )
+            return
+
         markup = admin_groups_keyboard()
         bot.edit_message_text(
             "Выберите действие:",
@@ -84,9 +135,20 @@ def register_handlers(bot: TeleBot):
     def list_managed_groups(call: CallbackQuery):
         bot.answer_callback_query(call.id)
 
+        # Check if user is admin
+        if not is_admin_user(call.from_user.username):
+            bot.edit_message_text(
+                add_comm_main_menu(
+                    "У вас нет прав для управления группами. Обратитесь к администратору."),
+                call.message.chat.id,
+                call.message.message_id,
+            )
+            return
+
         result, e = api_get(f"user/{call.from_user.id}/admin-groups")
         if e:
-            handle_api_error(bot, call.message.chat.id, call.message.message_id)
+            handle_api_error(bot, call.message.chat.id,
+                             call.message.message_id)
             return
         groups = result["data"]
         if not groups:
@@ -103,8 +165,7 @@ def register_handlers(bot: TeleBot):
             call.message.message_id,
         )
         for group in groups:
-            link = f"https://t.me/{BOT_NAME}?start=join_{group['group_link']}"
-            text = f"📍 <b>{group['title']}</b>\n🔗 Ссылка для приглашения: {link}"
+            text = f"📍 <b>{group['title']}</b>\n🔑 Токен для вступления: <code>{group['join_token']}</code>"
             bot.send_message(
                 call.message.chat.id,
                 text,
@@ -116,12 +177,23 @@ def register_handlers(bot: TeleBot):
     def delete_group(call: CallbackQuery):
         group_id = call.data.split("_")[-1]
 
+        # Check if user is admin
+        if not is_admin_user(call.from_user.username):
+            bot.edit_message_text(
+                add_comm_main_menu(
+                    "У вас нет прав для удаления групп. Обратитесь к администратору."),
+                call.message.chat.id,
+                call.message.message_id,
+            )
+            return
+
         result, e = api_delete(
             f"group/{group_id}/delete", {"telegram_id": call.from_user.id}
         )
 
         if e:
-            handle_api_error(bot, call.message.chat.id, call.message.message_id)
+            handle_api_error(bot, call.message.chat.id,
+                             call.message.message_id)
             return
 
         if result:
@@ -139,16 +211,40 @@ def register_handlers(bot: TeleBot):
 
     @bot.callback_query_handler(func=lambda call: call.data == "add_manage_group")
     def add_group_title(call: CallbackQuery):
+        """Prompt admin user to enter group title"""
         bot.answer_callback_query(call.id)
+
+        # Check if user is admin
+        if not is_admin_user(call.from_user.username):
+            bot.edit_message_text(
+                add_comm_main_menu(
+                    "У вас нет прав для создания групп. Обратитесь к администратору."),
+                call.message.chat.id,
+                call.message.message_id,
+            )
+            return
+
         bot.edit_message_text(
             "Введите название новой группы:",
             call.message.chat.id,
             call.message.message_id,
         )
-        bot.set_state(call.from_user.id, AddGroupState.title, call.message.chat.id)
+        bot.set_state(call.from_user.id, AddGroupState.title,
+                      call.message.chat.id)
 
     @bot.message_handler(state=AddGroupState.title)
     def receive_group_title(message: Message):
+        """Handle group title input and create group"""
+        # Check if user is admin
+        if not is_admin_user(message.from_user.username):
+            bot.send_message(
+                message.chat.id,
+                add_comm_main_menu(
+                    "У вас нет прав для создания групп. Обратитесь к администратору.")
+            )
+            bot.delete_state(message.from_user.id, message.chat.id)
+            return
+
         title = message.text
 
         payload = {"title": title, "telegram_id": message.from_user.id}
@@ -159,16 +255,20 @@ def register_handlers(bot: TeleBot):
             handle_api_error(bot, message.chat.id)
             bot.delete_state(message.from_user.id, message.chat.id)
             return
+
         data = result["data"]
-        if "group_link" in data:
-            link = f"https://t.me/{BOT_NAME}?start=join_{data['group_link']}"
+        if "group_link" in data and "join_token" in data:
             bot.send_message(
-                message.chat.id, f"Группа создана ✅\n🔗 Ссылка для приглашения: {link}"
+                message.chat.id,
+                f"Группа создана ✅\n"
+                f"📝 Название: <b>{title}</b>\n"
+                f"🔑 Токен для вступления: <code>{data['join_token']}</code>"
             )
             bot.send_message(message.chat.id, MAIN_MENU)
         else:
             bot.send_message(
-                message.chat.id, add_comm_main_menu("Ошибка при создании группы.")
+                message.chat.id,
+                add_comm_main_menu("Ошибка при создании группы.")
             )
 
         bot.delete_state(message.from_user.id, message.chat.id)

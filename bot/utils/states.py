@@ -19,6 +19,10 @@ class AddGroupState(StatesGroup):
     title = State()
 
 
+class JoinGroupState(StatesGroup):
+    token = State()
+
+
 class UserStorage:
     def __init__(self, bot, user_id, chat_id):
         self.bot = bot

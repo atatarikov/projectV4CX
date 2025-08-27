@@ -148,6 +148,8 @@ class Group(db.Model):
     title = db.Column(db.Text, nullable=False)
     admin_user_id = db.Column(
         db.Integer, db.ForeignKey("user.id"), nullable=False)
+    join_token = db.Column(db.String(255), unique=True,
+                           nullable=False)  # New field for joining
     admin_user = db.relationship(
         "User", backref=db.backref("admin_groups", lazy="select"))
     created_at = db.Column(
@@ -251,6 +253,7 @@ class GroupSchema(Schema):
     group_link = fields.Str(required=True)
     title = fields.Str(required=True)
     admin_user_id = fields.Int()
+    join_token = fields.Str()  # Added join_token to schema
     created_at = fields.DateTime()
     updated_at = fields.DateTime()
 
@@ -289,6 +292,26 @@ def generate_unique_group_code(title: str) -> str:
         counter += 1
 
     return slug
+
+
+def generate_unique_join_token() -> str:
+    """Generate a unique join token for groups"""
+    import secrets
+    import string
+
+    # Generate a 6-character alphanumeric token
+    alphabet = string.ascii_uppercase + string.digits
+    token = ''.join(secrets.choice(alphabet) for _ in range(6))
+
+    # Ensure uniqueness
+    counter = 1
+    while db.session.query(Group).filter_by(join_token=token).first() is not None:
+        token = ''.join(secrets.choice(alphabet) for _ in range(6))
+        counter += 1
+        if counter > 100:  # Prevent infinite loop
+            break
+
+    return token
 
 
 # Основные маршруты API
@@ -470,6 +493,37 @@ def join_group(group_link):
         return error_response("Ошибка при добавлении в группу", 500, str(e))
 
 
+@app.route("/api/group/join-by-token", methods=["POST"])
+def join_group_by_token():
+    """Join a group using a join token"""
+    data = request.get_json()
+    telegram_id = data.get("telegram_id")
+    join_token = data.get("join_token")
+
+    if not telegram_id or not join_token:
+        return error_response("Требуется telegram_id и join_token")
+
+    group = db.session.query(Group).filter_by(join_token=join_token).first()
+    if not group:
+        return error_response("Неверный токен для вступления в группу", 404)
+
+    user = db.session.query(User).filter_by(telegram_id=telegram_id).first()
+    if not user:
+        return error_response("Пользователь не найден", 404)
+
+    if db.session.query(UserGroup).filter_by(group_id=group.id, user_id=user.id).first():
+        return success_response("Вы уже состоите в этой группе", 201)
+
+    try:
+        new_user_group = UserGroup(group_id=group.id, user_id=user.id)
+        db.session.add(new_user_group)
+        db.session.commit()
+        return success_response(f"Вы успешно присоединились к группе <b>{group.title}</b>")
+    except Exception as e:
+        db.session.rollback()
+        return error_response("Ошибка при присоединении к группе", 500, str(e))
+
+
 @app.route("/api/group/<int:group_id>/leave", methods=["DELETE"])
 def leave_group(group_id):
     data = request.get_json()
@@ -533,13 +587,20 @@ def create_group():
 
     try:
         group_link = generate_unique_group_code(title)
-        new_group = Group(group_link=group_link,
-                          title=title, admin_user_id=user.id)
+        join_token = generate_unique_join_token()
+        new_group = Group(
+            group_link=group_link,
+            title=title,
+            admin_user_id=user.id,
+            join_token=join_token
+        )
         db.session.add(new_group)
         db.session.commit()
         return success_response(
             f'Группа "{title}" создана успешно', {
-                "group_link": group_link}, 201
+                "group_link": group_link,
+                "join_token": join_token
+            }, 201
         )
     except Exception as e:
         db.session.rollback()
@@ -900,6 +961,8 @@ def all_map_data():
     group_ids = request.args.getlist('group_id')
     # Get tag filter from query parameter - support multiple tag IDs
     tag_ids = request.args.getlist('tag_id')
+    # Get requesting user's telegram_id for privacy control
+    requesting_user_id = request.args.get('requesting_user_id')
 
     if user_ids or group_ids or tag_ids:
         try:
@@ -944,6 +1007,33 @@ def all_map_data():
         # Get all locations
         locations = db.session.query(Location).all()
 
+    # Apply privacy control if requesting user is specified
+    if requesting_user_id:
+        try:
+            requesting_user = db.session.query(User).filter_by(
+                telegram_id=int(requesting_user_id)).first()
+            if requesting_user:
+                # Get groups that the requesting user is in
+                user_groups = db.session.query(UserGroup).filter_by(
+                    user_id=requesting_user.id).all()
+                user_group_ids = [ug.group_id for ug in user_groups]
+
+                # Filter locations to only show those from users in the same groups
+                filtered_locations = []
+                for loc in locations:
+                    # Get groups that the location owner is in
+                    owner_groups = db.session.query(UserGroup).filter_by(
+                        user_id=loc.user_id).all()
+                    owner_group_ids = [og.group_id for og in owner_groups]
+
+                    # Check if there's any overlap between user's groups and owner's groups
+                    if any(gid in user_group_ids for gid in owner_group_ids):
+                        filtered_locations.append(loc)
+
+                locations = filtered_locations
+        except (ValueError, TypeError) as e:
+            print(f"Error applying privacy control: {e}")
+
     result = []
     # TODO
     # т.к. логин (юзернейм может быть скрыт, то на карте нужно вывести хотябы имя, или так и написать "тебя не смогут написать...")
@@ -960,6 +1050,13 @@ def all_map_data():
                 "color": lt.tag.color
             })
 
+        # Get group information for this location owner
+        owner_groups = db.session.query(Group).join(UserGroup).filter(
+            UserGroup.user_id == loc.user_id
+        ).all()
+
+        group_names = [group.title for group in owner_groups]
+
         result.append(
             {
                 "latitude": loc.latitude,
@@ -968,7 +1065,8 @@ def all_map_data():
                 "first_name": loc.user.first_name,
                 "username": loc.user.username,
                 "user_id": loc.user.telegram_id,
-                "tags": location_tags
+                "tags": location_tags,
+                "groups": group_names  # Add group names to the card
             }
         )
 
@@ -1119,7 +1217,8 @@ def ensure_global_group_exists(session):
                 global_group = Group(
                     group_link="global",
                     title="Global",
-                    admin_user_id=first_user.id
+                    admin_user_id=first_user.id,
+                    join_token="GLOBAL"  # Special token for global group
                 )
                 session.add(global_group)
                 session.commit()

@@ -47,7 +47,8 @@ def register_handlers(bot: TeleBot):
             if not data.get("valid"):
                 bot.reply_to(
                     message,
-                    add_comm_main_menu("Эта ссылка недействительна или устарела."),
+                    add_comm_main_menu(
+                        "Эта ссылка недействительна или устарела."),
                 )
                 return
 
@@ -59,7 +60,8 @@ def register_handlers(bot: TeleBot):
                 handle_api_error(bot, message.chat.id)
                 return
 
-            join_msg = response.get("message", "Не удалось присоединиться к группе.")
+            join_msg = response.get(
+                "message", "Не удалось присоединиться к группе.")
             bot.reply_to(message, add_comm_main_menu(join_msg))
 
             # Если пользователь уже был в группе, НЕ отправляем ещё одно приветствие
@@ -80,7 +82,8 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             message.chat.id,
             text=ABOUT_MESSAGE,
-            reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
+            reply_markup=main_menu_keyboard(
+                bot, message.from_user, message.chat.id),
         )
 
     @bot.message_handler(commands=["help"])
@@ -90,7 +93,8 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             message.chat.id,
             text=text,
-            reply_markup=main_menu_keyboard(bot, message.from_user, message.chat.id),
+            reply_markup=main_menu_keyboard(
+                bot, message.from_user, message.chat.id),
         )
 
     @bot.message_handler(commands=["cancel"])
@@ -103,10 +107,19 @@ def register_handlers(bot: TeleBot):
             return
 
         bot.delete_state(message.from_user.id, message.chat.id)
-        bot.send_message(message.chat.id, add_comm_main_menu("❌ Действие отменено."))
+        bot.send_message(message.chat.id, add_comm_main_menu(
+            "❌ Действие отменено."))
 
     @bot.message_handler(commands=["admin03"])
     def admin03(message: Message):
+        # Check if user is admin
+        if not message.from_user.username or message.from_user.username not in ["kvendingoldo", "tatarikov"]:
+            bot.send_message(
+                message.chat.id,
+                text="У вас нет доступа к административному меню.",
+            )
+            return
+
         bot.send_message(
             message.chat.id,
             text="Вы попали в скрытое меню",
@@ -118,9 +131,11 @@ def register_handlers(bot: TeleBot):
         # Основное сообщение
         bot.answer_callback_query(callback_query_id=call.id)
         first_name = call.from_user.first_name or "Дорогой друг"
-        training_stage = get_training_stage(bot, call.from_user, call.message.chat.id)
+        training_stage = get_training_stage(
+            bot, call.from_user, call.message.chat.id)
         bot.send_message(
             call.message.chat.id,
             text=main_message(training_stage).format(first_name=first_name),
-            reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
+            reply_markup=main_menu_keyboard(
+                bot, call.from_user, call.message.chat.id),
         )
