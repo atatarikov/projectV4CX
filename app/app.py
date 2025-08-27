@@ -1186,10 +1186,16 @@ def get_tags():
         return error_response("Error retrieving tags", 500, str(e))
 
 
+# Health check endpoint removed - was migration-related
+
+
 def create_tables():
     logger.info("Creating database tables...")
     db.create_all()
     logger.info("Database tables created successfully")
+
+    # Database migrations are handled by Flask-Migrate
+    logger.info("Database migrations will be handled by Flask-Migrate")
 
     # Ensure global group exists and all users are in it
     logger.info("Ensuring global group exists...")
