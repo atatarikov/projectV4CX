@@ -943,12 +943,29 @@ def delete_location(location_id):
 
 @app.route("/api/invite/<string:invite_code>/check", methods=["GET"])
 def check_invite_code(invite_code):
-    group = db.session.query(Group).filter_by(group_link=invite_code).first()
+    # Check if invite_code matches either group_link or join_token
+    group = db.session.query(Group).filter(
+        (Group.group_link == invite_code) | (Group.join_token == invite_code)
+    ).first()
+
     if not group:
         return success_response("Код приглашения недействителен", {"valid": False})
 
     return success_response(
         "Код приглашения действителен",
+        {"group_id": group.id, "group_title": group.title, "valid": True},
+    )
+
+
+@app.route("/api/invite-token/<string:join_token>/check", methods=["GET"])
+def check_invite_token(join_token):
+    """Check if a join_token is valid"""
+    group = db.session.query(Group).filter_by(join_token=join_token).first()
+    if not group:
+        return success_response("Токен приглашения недействителен", {"valid": False})
+
+    return success_response(
+        "Токен приглашения действителен",
         {"group_id": group.id, "group_title": group.title, "valid": True},
     )
 

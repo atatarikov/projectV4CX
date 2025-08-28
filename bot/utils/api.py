@@ -74,16 +74,16 @@ def handle_api_error(
         f"API error occurred. Chat ID: {chat_id}, Message ID: {message_id}, Text: {text}")
     error_msg = "⚠️ Что-то пошло не так. Попробуйте позже."
     full_msg = f"{text}\n{error_msg}" if text else error_msg
-    full_msg = add_comm_main_menu(full_msg)
+    text, markup = add_comm_main_menu(full_msg)
     if message_id:
         try:
             bot.edit_message_text(
-                chat_id=chat_id, message_id=message_id, text=full_msg)
+                chat_id=chat_id, message_id=message_id, text=text, reply_markup=markup)
         except Exception as e:
             logger.error(f"Не удалось исправить сообщение: {e}")
-            bot.send_message(chat_id, full_msg)
+            bot.send_message(chat_id, text, reply_markup=markup)
     else:
-        bot.send_message(chat_id, full_msg)
+        bot.send_message(chat_id, text, reply_markup=markup)
 
 
 def api_get(endpoint: str):
