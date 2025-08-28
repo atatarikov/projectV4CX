@@ -1,0 +1,5484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Карта локаций</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Material font -->
+    <link href='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css' rel='stylesheet' />
+    <style>
+        html {
+          margin: 0;
+          padding: 0;
+          height: 100%;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif; /* Material font */
+            background-color: #f9f9f9; /* Light gray background */
+            margin: 0; /* Remove default margins */
+            padding: 0; /* Remove padding for full screen */
+            height: 100vh; /* Full viewport height */
+            overflow: hidden; /* Prevent scrolling */
+        }
+
+        /* Sticky App CSS - официальный метод Telegram для предотвращения сворачивания */
+        .mobile-body {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .mobile-wrap {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .mobile-content {
+            height: calc(100% + 1px);
+        }
+
+        /* Агрессивная защита от свайпов */
+        html, body {
+            overscroll-behavior: none !important;
+            -webkit-overflow-scrolling: touch;
+            touch-action: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Блокируем все возможные способы скролла */
+        * {
+            overscroll-behavior: none !important;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Специально для мобильных устройств */
+        @media (max-width: 768px) {
+            html, body {
+                position: fixed !important;
+                overflow: hidden !important;
+                overscroll-behavior: none !important;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
+        /* Стили для карты в sticky контейнере */
+        #map {
+            height: 100vh;
+            width: 100vw;
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+            overflow: hidden;
+            background-color: white;
+            margin: 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* MapLibre GL specific styles */
+        .maplibregl-popup {
+            max-width: 300px;
+        }
+
+        .maplibregl-popup-content {
+            background: linear-gradient(145deg, #ffffff, #f0f0f3);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 6px 6px 10px rgba(0, 0, 0, 0.15), -6px -6px 10px rgba(255, 255, 255, 0.5);
+            font-family: Arial, sans-serif;
+            color: #333;
+        }
+
+        .maplibregl-popup-close-button {
+            color: #666;
+            font-size: 18px;
+            padding: 5px;
+        }
+
+        .maplibregl-popup-close-button:hover {
+            color: #333;
+        }
+
+        /* Ensure map doesn't overlap with filters */
+        .user-filter:not(.collapsed) ~ #map,
+        .group-filter:not(.collapsed) ~ #map,
+        .tag-filter:not(.collapsed) ~ #map {
+            margin-top: 20px;
+        }
+
+        /* When filters are collapsed, reduce map margin */
+        .user-filter.collapsed ~ #map,
+        .group-filter.collapsed ~ #map,
+        .tag-filter.collapsed ~ #map {
+            margin-top: 10px;
+        }
+
+        /* Ensure proper spacing between filters */
+        .user-filter:not(.collapsed) + .group-filter,
+        .group-filter:not(.collapsed) + .tag-filter {
+            margin-top: 20px;
+        }
+
+        /* When filters are collapsed, reduce spacing */
+        .user-filter.collapsed + .group-filter,
+        .group-filter.collapsed + .tag-filter {
+            margin-top: 10px;
+        }
+
+        .custom-icon {
+          background: transparent;
+          border: none;
+        }
+
+        .maplibregl-ctrl-attrib {
+          display: none;
+        }
+
+        .custom-icon img {
+          border-radius: 50%; /* Make the image round */
+          width: 30px;        /* Set width */
+          height: 30px;       /* Set height */
+          object-fit: cover;  /* Ensure the image fits nicely */
+        }
+
+        .popup-card {
+          background: linear-gradient(145deg, #ffffff, #f0f0f3);
+          border-radius: 12px;
+          padding: 15px;
+          box-shadow: 6px 6px 10px rgba(0, 0, 0, 0.15), -6px -6px 10px rgba(255, 255, 255, 0.5);
+          font-family: Arial, sans-serif;
+          color: #333;
+          width: 280px;
+        }
+
+        /* Header section */
+        .popup-header {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+        }
+
+        /* Avatar image styling */
+        .popup-avatar {
+          border-radius: 50%;
+          width: 50px;
+          height: 50px;
+
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Avatar styling in map markers */
+        .custom-icon img {
+          border-radius: 50%;
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        /* MapLibre GL marker styling */
+        .maplibregl-marker {
+          cursor: pointer;
+        }
+
+        .popup-username {
+          font-size: 1.2em;
+          font-weight: bold;
+        }
+
+        /* Link styling */
+        .popup-link {
+          text-decoration: none;
+          color: #1e90ff;
+          font-weight: bold;
+        }
+
+        /* Group section */
+        .popup-groups {
+          font-size: 0.9em;
+          margin-top: 8px;
+          color: #555;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        /* Group bubble styling */
+        .popup-group-bubble {
+          background-color: #1e90ff;
+          color: white;
+          padding: 4px 10px;
+          border-radius: 12px;
+          font-size: 0.85em;
+          box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.2);
+          transition: transform 0.1s ease;
+        }
+
+        .popup-group-bubble:hover {
+          background-color: #ff5722;
+          transform: scale(1.05);
+        }
+
+        /* Show groups button styling */
+        .show-groups-button {
+          background-color: #1e90ff;
+          color: white;
+          border: none;
+          border-radius: 5px;
+          padding: 5px 10px;
+          cursor: pointer;
+          font-size: 0.85em;
+          transition: background-color 0.2s;
+          margin-top: 6px; /* Space above the button */
+        }
+
+        .show-groups-button:hover {
+          background-color: #1c86ee;
+        }
+
+        /* Full group list (initially hidden) */
+        .popup-full-group-list {
+            display: none; /* Hidden by default */
+            margin-top: 10px; /* Add space above the list */
+            padding-left: 20px; /* Indent the list */
+            border-left: 2px solid #1e90ff; /* Add a left border for styling */
+        }
+
+        /* Description styling */
+        .popup-description {
+            background-color: #f9f9f9; /* Light gray background */
+            border: 1px solid #ddd;    /* Light border */
+            border-radius: 8px;        /* Rounded corners */
+            padding: 10px;             /* Inner padding */
+            margin-top: 10px;          /* Space above the description */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* Shadow effect */
+            color: #555;               /* Darker text color for contrast */
+            font-size: 0.9em;          /* Slightly smaller font size */
+            line-height: 1.4;          /* Improve line height for readability */
+        }
+
+        .popup-tags {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .popup-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        /* Light Menu Style Groups and Tags */
+        .popup-groups, .popup-tags {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            align-items: start;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .popup-groups.collapsed, .popup-tags.collapsed {
+            max-height: 40px; /* Оставляем место для лейбла */
+            margin-top: 8px;
+        }
+
+        .popup-groups.collapsed .popup-group,
+        .popup-tags.collapsed .popup-tag {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .popup-groups.expanded, .popup-tags.expanded {
+            max-height: 200px;
+            opacity: 1;
+        }
+
+        .popup-groups-label, .popup-tags-label {
+            grid-column: 1 / -1;
+            font-weight: 500;
+            color: #6b7280;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .popup-groups-label:hover, .popup-tags-label:hover {
+            color: #374151;
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: -4px -8px 4px -8px;
+        }
+
+        .collapse-icon {
+            font-size: 12px;
+            transition: transform 0.3s ease;
+            color: #9ca3af;
+        }
+
+        .collapse-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .collapse-icon.expanded {
+            transform: rotate(0deg);
+        }
+
+        .popup-group {
+            background: #dcfce7;
+            color: #166534;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #86efac;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-group:hover {
+            background: #bbf7d0;
+            border-color: #4ade80;
+            transform: translateY(-1px);
+        }
+
+        .popup-tag {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #93c5fd;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-tag:hover {
+            background: #bfdbfe;
+            border-color: #60a5fa;
+            transform: translateY(-1px);
+        }
+
+        /* Dark theme support for groups and tags */
+        .dark-theme .popup-groups-label,
+        .dark-theme .popup-tags-label {
+            color: #9ca3af;
+            border-bottom-color: #4b5563;
+        }
+
+        .dark-theme .popup-group {
+            background: #065f46;
+            color: #a7f3d0;
+            border-color: #10b981;
+        }
+
+        .dark-theme .popup-group:hover {
+            background: #047857;
+            border-color: #34d399;
+        }
+
+        .dark-theme .popup-tag {
+            background: #1e3a8a;
+            color: #93c5fd;
+            border-color: #3b82f6;
+        }
+
+        .dark-theme .popup-tag:hover {
+            background: #1e40af;
+            border-color: #60a5fa;
+        }
+
+        /* Theme toggle positioning - separate from filters */
+        .theme-toggle:not(.side-panel .theme-toggle) {
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 10px 14px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          cursor: pointer;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          font-size: 14px;
+          font-weight: 500;
+          border: 1px solid #e0e0e0;
+          transition: all 0.2s ease;
+          min-height: 36px;
+        }
+
+        /* Theme toggle in side panel */
+        .side-panel .theme-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .side-panel .theme-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        /* Disabled theme toggle button */
+        .side-panel .theme-toggle:disabled {
+          background: #f8f9fa;
+          border: 1px solid #d1d3e2;
+          color: #6c757d;
+          cursor: default;
+          opacity: 0.8;
+        }
+
+        .side-panel .theme-toggle:disabled:hover {
+          background: #f8f9fa;
+          border-color: #d1d3e2;
+          cursor: default;
+        }
+
+        /* Mobile side panel theme toggle */
+        .mobile-view .side-panel .theme-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          margin: 0;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .mobile-view .side-panel .theme-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        /* Disabled mobile theme toggle button */
+        .mobile-view .side-panel .theme-toggle:disabled {
+          background: #f8f9fa;
+          border: 1px solid #d1d3e2;
+          color: #6c757d;
+          cursor: default;
+          opacity: 0.8;
+        }
+
+        .mobile-view .side-panel .theme-toggle:disabled:hover {
+          background: #f8f9fa;
+          border-color: #d1d3e2;
+          cursor: default;
+        }
+
+        .side-panel .cluster-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .side-panel .cluster-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        /* Mobile side panel cluster toggle */
+        .mobile-view .side-panel .cluster-toggle {
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+          width: 100%;
+          margin: 0;
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          padding: 15px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: center;
+          box-shadow: none;
+          min-height: auto;
+          transition: all 0.2s ease;
+          z-index: auto;
+        }
+
+        .mobile-view .side-panel .cluster-toggle:hover {
+          background: #e9ecef;
+          border-color: #6c757d;
+        }
+
+        .theme-toggle:hover {
+          background: #f8f9fa;
+          border-color: #1e90ff;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        }
+
+        /* Unified filter interface */
+        .unified-filter {
+          position: absolute;
+          top: 10px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 1001;
+          background: white;
+          padding: 16px 20px;
+          border-radius: 12px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+          border: 1px solid #e0e0e0;
+          min-width: 320px;
+          max-width: calc(90vw - 200px); /* Leave space for theme toggle */
+          backdrop-filter: blur(10px);
+          transition: all 0.3s ease;
+          overflow: hidden;
+        }
+
+        .unified-filter.collapsed {
+          max-height: 60px;
+          padding: 12px 20px;
+        }
+
+        .unified-filter.collapsed .filter-content {
+          opacity: 0;
+          max-height: 0;
+          margin: 0;
+          padding: 0;
+        }
+
+        .unified-filter .filter-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 16px;
+          padding-bottom: 12px;
+          border-bottom: 2px solid #f0f0f0;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .unified-filter.collapsed .filter-header {
+          margin-bottom: 0;
+          padding-bottom: 0;
+          border-bottom: none;
+        }
+
+        .unified-filter .filter-title {
+          font-size: 16px;
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .unified-filter .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 18px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+          padding: 4px;
+          border-radius: 4px;
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .unified-filter .collapse-toggle:hover {
+          color: #333;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .unified-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .unified-filter .filter-type-buttons {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .unified-filter .filter-type-btn {
+          padding: 6px 12px;
+          border: 1px solid #e0e0e0;
+          background: #f8f9fa;
+          color: #666;
+          border-radius: 6px;
+          font-size: 12px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          white-space: nowrap;
+        }
+
+        .unified-filter .filter-type-btn:hover {
+          background: #e9ecef;
+          border-color: #adb5bd;
+        }
+
+        .unified-filter .filter-type-btn.active {
+          background: #1c86ee;
+          color: white;
+          border-color: #1c86ee;
+        }
+
+        .unified-filter .filter-type-btn.active:hover {
+          background: #1676d6;
+        }
+
+
+
+        .unified-filter .filter-content {
+          max-height: 400px;
+          overflow-y: auto;
+          padding: 8px 0;
+          transition: all 0.3s ease;
+        }
+
+        .unified-filter .filter-instructions {
+          font-size: 13px;
+          color: #666;
+          margin-bottom: 12px;
+          font-style: italic;
+          text-align: center;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+        }
+
+        .unified-filter .checkbox-list {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 12px;
+          background: #fafafa;
+          margin: 8px 0;
+        }
+
+        .unified-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 8px 0;
+          padding: 8px 10px;
+          border-radius: 8px;
+          transition: background-color 0.2s;
+        }
+
+        .unified-filter .checkbox-item:hover {
+          background-color: #f0f8ff;
+        }
+
+        .unified-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 12px;
+          cursor: pointer;
+          width: 18px;
+          height: 18px;
+        }
+
+        .unified-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 14px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          line-height: 1.4;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .unified-filter .tag-color {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 0 3px rgba(0,0,0,0.3);
+          flex-shrink: 0;
+        }
+
+        .unified-filter .select-all-container {
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 12px;
+          margin-bottom: 12px;
+          padding: 10px 0;
+        }
+
+        .unified-filter .select-all-container label {
+          font-weight: 600;
+          color: #333;
+          font-size: 15px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        .unified-filter .select-all-container input[type="checkbox"] {
+          margin-right: 12px;
+          width: 18px;
+          height: 18px;
+        }
+
+        .unified-filter .selection-counter {
+          font-size: 13px;
+          color: #666;
+          margin: 12px 0;
+          text-align: center;
+          padding: 8px;
+          background: rgba(0,0,0,0.03);
+          border-radius: 8px;
+          font-weight: 500;
+        }
+
+        .unified-filter .filter-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 16px;
+          padding-top: 12px;
+          border-top: 1px solid #f0f0f0;
+        }
+
+        .unified-filter .clear-filter {
+          flex: 1;
+          padding: 10px 16px;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+          min-height: 40px;
+        }
+
+        .unified-filter .clear-filter.users {
+          background: #d32f2f;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.users:hover {
+          background: #b71c1c;
+        }
+
+        .unified-filter .clear-filter.groups {
+          background: #ff9800;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.groups:hover {
+          background: #f57c00;
+        }
+
+        .unified-filter .clear-filter.tags {
+          background: #9c27b0;
+          color: white;
+        }
+
+        .unified-filter .clear-filter.tags:hover {
+          background: #7b1fa2;
+        }
+
+        .unified-filter .apply-filter {
+          flex: 1;
+          padding: 10px 16px;
+          background: #1e90ff;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+          min-height: 40px;
+        }
+
+        .unified-filter .apply-filter:hover {
+          background: #1c86ee;
+        }
+
+        /* Mobile styles for unified filter */
+        @media (max-width: 768px) {
+          .unified-filter {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            transform: none;
+            min-width: auto;
+            max-width: none;
+            width: auto;
+            padding: 12px 16px;
+          }
+
+          .unified-filter .filter-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+          }
+
+          .unified-filter .filter-type-buttons {
+            justify-content: center;
+            flex-wrap: wrap;
+          }
+
+          .unified-filter .filter-type-btn {
+            font-size: 11px;
+            padding: 5px 10px;
+          }
+
+          .unified-filter .filter-content {
+            max-height: 50vh;
+          }
+
+          .unified-filter .filter-actions {
+            flex-direction: column;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .unified-filter {
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            padding: 10px 12px;
+          }
+
+          .unified-filter .filter-title {
+            font-size: 15px;
+          }
+
+          .unified-filter .filter-type-buttons {
+            gap: 6px;
+          }
+
+          .unified-filter .filter-type-btn {
+            font-size: 10px;
+            padding: 4px 8px;
+          }
+
+          .unified-filter .checkbox-item {
+            padding: 6px 8px;
+            margin: 6px 0;
+          }
+
+          .unified-filter .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+          }
+
+          .unified-filter .checkbox-item label {
+            font-size: 13px;
+          }
+        }
+
+        .notification {
+          position: absolute;
+          top: 50px;
+          left: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          max-width: 300px;
+          display: none;
+          border: 1px solid #e0e0e0;
+          font-size: 13px;
+          line-height: 1.4;
+        }
+
+        .user-filter {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          min-width: 260px;
+          max-height: 75vh;
+          overflow-y: auto;
+          transition: all 0.3s ease;
+        }
+
+        .user-filter.collapsed {
+          max-height: 48px;
+          overflow: hidden;
+          padding: 10px 16px;
+          min-width: 220px;
+        }
+
+        .user-filter.collapsed .filter-content {
+          opacity: 0;
+          height: 0;
+          margin: 0;
+          padding: 0;
+        }
+
+        .user-filter.collapsed .filter-header {
+          margin-bottom: 0;
+        }
+
+        .user-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 12px;
+          padding: 4px 0;
+        }
+
+        .user-filter .filter-header .filter-title {
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+          font-size: 15px;
+        }
+
+        .user-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 16px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+          padding: 4px;
+          border-radius: 4px;
+        }
+
+        .user-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .user-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .user-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .user-filter.collapsed .filter-content {
+          opacity: 0;
+        }
+
+        .user-filter .instructions {
+          font-size: 12px;
+          color: #666;
+          margin-bottom: 10px;
+          font-style: italic;
+          line-height: 1.3;
+        }
+
+        .user-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 8px;
+          text-align: center;
+          padding: 6px;
+          background: rgba(0,0,0,0.03);
+          border-radius: 6px;
+        }
+
+        .user-filter .checkbox-list {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 10px;
+          background: #fafafa;
+          margin: 8px 0;
+        }
+
+        .user-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 6px 0;
+          padding: 6px 8px;
+          border-radius: 6px;
+          transition: background-color 0.2s;
+        }
+
+        .user-filter .checkbox-item:hover {
+          background-color: #f0f8ff;
+        }
+
+        .user-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 10px;
+          cursor: pointer;
+          width: 16px;
+          height: 16px;
+        }
+
+        .user-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          line-height: 1.3;
+        }
+
+        .user-filter .select-all-container {
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 10px;
+          margin-bottom: 10px;
+          padding: 8px 0;
+        }
+
+        .user-filter .select-all-container label {
+          font-weight: 600;
+          color: #333;
+          font-size: 14px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        .user-filter .select-all-container input[type="checkbox"] {
+          margin-right: 10px;
+          width: 16px;
+          height: 16px;
+        }
+
+        .user-filter .clear-filter {
+          margin-top: 10px;
+          padding: 8px 12px;
+          background: #d32f2f;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+          width: 100%;
+          font-weight: 500;
+          transition: background-color 0.2s;
+        }
+
+        .user-filter .clear-filter:hover {
+          background: #b71c1c;
+        }
+
+        .group-filter {
+          position: absolute;
+          top: 70px;
+          right: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          min-width: 260px;
+          max-height: 75vh;
+          overflow-y: auto;
+          transition: all 0.3s ease;
+        }
+
+        .group-filter.collapsed {
+          max-height: 48px;
+          overflow: hidden;
+          padding: 10px 16px;
+          min-width: 220px;
+        }
+
+        .group-filter.collapsed .filter-content {
+          opacity: 0;
+          height: 0;
+          margin: 0;
+          padding: 0;
+        }
+
+        .group-filter.collapsed .filter-header {
+          margin-bottom: 0;
+        }
+
+        .group-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 12px;
+          padding: 4px 0;
+        }
+
+        .group-filter .filter-header .filter-title {
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+          font-size: 15px;
+        }
+
+        .group-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 16px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+          padding: 4px;
+          border-radius: 4px;
+        }
+
+        .group-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .group-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .group-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .group-filter.collapsed .filter-content {
+          opacity: 0;
+        }
+
+        .group-filter .instructions {
+          font-size: 12px;
+          color: #666;
+          margin-bottom: 10px;
+          font-style: italic;
+          line-height: 1.3;
+        }
+
+        .group-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 8px;
+          text-align: center;
+          padding: 6px;
+          background: rgba(0,0,0,0.03);
+          border-radius: 6px;
+        }
+
+        .group-filter .checkbox-list {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 10px;
+          background: #fafafa;
+          margin: 8px 0;
+        }
+
+        .group-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 6px 0;
+          padding: 6px 8px;
+          border-radius: 6px;
+          transition: background-color 0.2s;
+        }
+
+        .group-filter .checkbox-item:hover {
+          background-color: #f0f8ff;
+        }
+
+        .group-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 10px;
+          cursor: pointer;
+          width: 16px;
+          height: 16px;
+        }
+
+        .group-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          line-height: 1.3;
+        }
+
+        .group-filter .select-all-container {
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 10px;
+          margin-bottom: 10px;
+          padding: 8px 0;
+        }
+
+        .group-filter .select-all-container label {
+          font-weight: 600;
+          color: #333;
+          font-size: 14px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        .group-filter .select-all-container input[type="checkbox"] {
+          margin-right: 10px;
+          width: 16px;
+          height: 16px;
+        }
+
+        .group-filter .clear-filter {
+          margin-top: 10px;
+          padding: 8px 12px;
+          background: #ff9800;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+          width: 100%;
+          font-weight: 500;
+          transition: background-color 0.2s;
+        }
+
+        .group-filter .clear-filter:hover {
+          background: #f57c00;
+        }
+
+        .tag-filter {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1000;
+          background: white;
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          min-width: 260px;
+          max-height: 75vh;
+          overflow-y: auto;
+          transition: all 0.3s ease;
+          margin-top: 130px;
+        }
+
+        .tag-filter.collapsed {
+          max-height: 48px;
+          overflow: hidden;
+          padding: 10px 16px;
+          min-width: 220px;
+        }
+
+        .tag-filter.collapsed .filter-content {
+          opacity: 0;
+          height: 0;
+          margin: 0;
+          padding: 0;
+        }
+
+        .tag-filter.collapsed .filter-header {
+          margin-bottom: 0;
+        }
+
+        .tag-filter .filter-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          cursor: pointer;
+          margin-bottom: 12px;
+          padding: 4px 0;
+        }
+
+        .tag-filter .filter-header .filter-title {
+          font-weight: 600;
+          color: #333;
+          margin: 0;
+          font-size: 15px;
+        }
+
+        .tag-filter .filter-header .collapse-toggle {
+          background: none;
+          border: none;
+          font-size: 16px;
+          cursor: pointer;
+          color: #666;
+          transition: transform 0.3s ease;
+          padding: 4px;
+          border-radius: 4px;
+        }
+
+        .tag-filter .filter-header .collapse-toggle:hover {
+          color: #333;
+          background: rgba(0,0,0,0.05);
+        }
+
+        .tag-filter.collapsed .collapse-toggle {
+          transform: rotate(180deg);
+        }
+
+        .tag-filter .filter-content {
+          transition: opacity 0.3s ease;
+        }
+
+        .tag-filter.collapsed .filter-content {
+          opacity: 0;
+        }
+
+        .tag-filter .instructions {
+          font-size: 12px;
+          color: #666;
+          margin-bottom: 10px;
+          font-style: italic;
+          line-height: 1.3;
+        }
+
+        .tag-filter .selection-counter {
+          font-size: 12px;
+          color: #666;
+          margin-top: 8px;
+          text-align: center;
+          padding: 6px;
+          background: rgba(0,0,0,0.03);
+          border-radius: 6px;
+        }
+
+        .tag-filter .checkbox-list {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #e0e0e0;
+          border-radius: 8px;
+          padding: 10px;
+          background: #fafafa;
+          margin: 8px 0;
+        }
+
+        .tag-filter .checkbox-item {
+          display: flex;
+          align-items: center;
+          margin: 6px 0;
+          padding: 6px 8px;
+          border-radius: 6px;
+          transition: background-color 0.2s;
+        }
+
+        .tag-filter .checkbox-item:hover {
+          background-color: #f0f8ff;
+        }
+
+        .tag-filter .checkbox-item input[type="checkbox"] {
+          margin-right: 10px;
+          cursor: pointer;
+          width: 16px;
+          height: 16px;
+        }
+
+        .tag-filter .checkbox-item label {
+          cursor: pointer;
+          font-size: 13px;
+          margin: 0;
+          flex: 1;
+          user-select: none;
+          line-height: 1.3;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .tag-filter .tag-color {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 0 2px rgba(0,0,0,0.3);
+          flex-shrink: 0;
+        }
+
+        .tag-filter .select-all-container {
+          border-bottom: 1px solid #e0e0e0;
+          padding-bottom: 10px;
+          margin-bottom: 10px;
+          padding: 8px 0;
+        }
+
+        .tag-filter .select-all-container label {
+          font-weight: 600;
+          color: #333;
+          font-size: 14px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        .tag-filter .select-all-container input[type="checkbox"] {
+          margin-right: 10px;
+          width: 16px;
+          height: 16px;
+        }
+
+        .tag-filter .clear-filter {
+          margin-top: 10px;
+          padding: 8px 12px;
+          background: #9c27b0;
+          color: white;
+          border: none;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+          width: 100%;
+          font-weight: 500;
+          transition: background-color 0.2s;
+        }
+
+        .tag-filter .clear-filter:hover {
+          background: #7b1fa2;
+        }
+
+        .filter-switcher {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          z-index: 1001;
+          background: white;
+          padding: 10px 14px;
+          border-radius: 10px;
+          font-family: Arial, sans-serif;
+          box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+          display: flex;
+          gap: 6px;
+          align-items: center;
+          min-width: 280px;
+          border: 1px solid #e0e0e0;
+        }
+
+        .filter-switcher button {
+          padding: 8px 14px;
+          border: 1px solid #e0e0e0;
+          background: white;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 13px;
+          transition: all 0.2s ease;
+          font-weight: 500;
+          flex: 1;
+          min-height: 36px;
+        }
+
+        .filter-switcher button.active {
+          background: #1e90ff;
+          color: white;
+          border-color: #1e90ff;
+          box-shadow: 0 2px 8px rgba(30, 144, 255, 0.3);
+        }
+
+        .filter-switcher button:hover {
+          background: #f8f9fa;
+          border-color: #1e90ff;
+        }
+
+        .filter-switcher button.active:hover {
+          background: #1c86ee;
+        }
+
+        /* Mobile styles for filter switcher */
+        @media (max-width: 768px) {
+          .filter-switcher {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            right: auto;
+            min-width: 300px;
+            max-width: calc(100vw - 20px);
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid #1e90ff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+          }
+
+          .filter-switcher button {
+            padding: 10px 12px;
+            font-size: 12px;
+            min-height: 40px;
+            font-weight: 600;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .filter-switcher {
+            min-width: 280px;
+            padding: 10px 12px;
+            gap: 4px;
+          }
+
+          .filter-switcher button {
+            padding: 8px 6px;
+            font-size: 11px;
+            min-height: 36px;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .filter-switcher {
+            min-width: 260px;
+            padding: 8px 10px;
+          }
+
+          .filter-switcher button {
+            padding: 6px 4px;
+            font-size: 10px;
+            min-height: 32px;
+          }
+        }
+
+        /* Adjust filter positions when switcher is active */
+        .filter-switcher ~ .user-filter {
+          top: 60px;
+        }
+
+        .filter-switcher ~ .group-filter {
+          top: 60px;
+        }
+
+        .filter-switcher ~ .tag-filter {
+          top: 60px;
+        }
+
+        /* Responsive design for mobile devices */
+        @media (max-width: 768px) {
+          .user-filter, .group-filter, .tag-filter {
+            position: relative;
+            top: auto;
+            right: auto;
+            margin: 10px;
+            min-width: auto;
+            width: calc(100% - 20px);
+            max-height: none;
+            margin-top: 10px;
+          }
+
+          .group-filter {
+            margin-top: 10px;
+          }
+
+          .tag-filter {
+            margin-top: 10px;
+          }
+
+          .filter-switcher {
+            position: relative;
+            top: auto;
+            right: auto;
+            margin: 10px;
+            width: calc(100% - 20px);
+            justify-content: center;
+          }
+
+          .filter-switcher button {
+            flex: 1;
+            padding: 12px 8px;
+            font-size: 14px;
+            min-height: 44px; /* Better touch target */
+          }
+
+          .theme-toggle {
+            position: relative;
+            top: auto;
+            left: auto;
+            margin: 10px;
+            text-align: center;
+            width: calc(100% - 20px);
+            padding: 12px;
+            font-size: 16px;
+            min-height: 44px;
+          }
+
+          .notification {
+            position: relative;
+            top: auto;
+            left: auto;
+            margin: 10px;
+            max-width: none;
+            width: calc(100% - 20px);
+            font-size: 14px;
+            padding: 15px;
+          }
+
+          #map {
+            height: 60vh;
+            margin-top: 10px;
+            border-radius: 8px;
+            clear: both; /* Ensure map is below filters */
+          }
+
+          /* Mobile: collapsed filters take minimal space */
+          .user-filter.collapsed,
+          .group-filter.collapsed,
+          .tag-filter.collapsed {
+            max-height: 40px;
+            padding: 6px 10px;
+            margin-top: 5px;
+          }
+
+          .mobile-view .filter-header {
+            padding: 8px 0;
+            min-height: 32px;
+          }
+
+          .mobile-view .filter-header .filter-title {
+            font-size: 14px;
+          }
+
+          .mobile-view .collapse-toggle {
+            min-width: 32px;
+            min-height: 32px;
+            font-size: 16px;
+          }
+
+          .mobile-view .checkbox-item {
+            padding: 6px 2px;
+            min-height: 36px;
+          }
+
+          .mobile-view .checkbox-item input[type="checkbox"] {
+            min-width: 18px;
+            min-height: 18px;
+          }
+
+          .mobile-view .checkbox-item label {
+            font-size: 13px;
+            padding: 6px 0;
+          }
+
+          .mobile-view .clear-filter {
+            padding: 10px;
+            font-size: 13px;
+            min-height: 36px;
+          }
+
+          .mobile-view .select-all-container {
+            padding: 10px 0;
+          }
+
+          .mobile-view .select-all-container label {
+            font-size: 13px;
+            padding: 6px 0;
+          }
+
+          .mobile-view .select-all-container input[type="checkbox"] {
+            min-width: 18px;
+            min-height: 18px;
+          }
+        }
+
+        /* Small mobile devices */
+        @media (max-width: 480px) {
+          .user-filter, .group-filter, .tag-filter {
+            margin: 5px;
+            width: calc(100% - 10px);
+            padding: 8px 10px;
+          }
+
+          .filter-switcher {
+            margin: 5px;
+            width: calc(100% - 10px);
+            padding: 6px 8px;
+          }
+
+          .filter-switcher button {
+            padding: 10px 6px;
+            font-size: 13px;
+            min-height: 40px;
+          }
+
+          .theme-toggle {
+            margin: 5px;
+            width: calc(100% - 10px);
+            padding: 10px;
+            font-size: 14px;
+            min-height: 40px;
+          }
+
+          .notification {
+            margin: 5px;
+            width: calc(100% - 10px);
+            padding: 12px;
+            font-size: 13px;
+          }
+
+          #map {
+            height: 55vh;
+            margin: 5px;
+            border-radius: 6px;
+          }
+
+          .checkbox-list {
+            max-height: 200px;
+          }
+
+          .filter-header .filter-title {
+            font-size: 15px;
+          }
+
+          .instructions {
+            font-size: 12px;
+            line-height: 1.3;
+          }
+
+          .selection-counter {
+            font-size: 13px;
+            padding: 8px 0;
+          }
+
+          .checkbox-item {
+            padding: 6px 2px;
+            min-height: 40px;
+          }
+
+          .checkbox-item label {
+            font-size: 13px;
+          }
+
+          .clear-filter {
+            padding: 10px;
+            font-size: 13px;
+            min-height: 40px;
+          }
+        }
+
+        /* Extra small mobile devices */
+        @media (max-width: 360px) {
+          .user-filter, .group-filter, .tag-filter {
+            margin: 3px;
+            width: calc(100% - 6px);
+            padding: 6px 8px;
+          }
+
+          .filter-switcher {
+            margin: 3px;
+            width: calc(100% - 6px);
+            padding: 4px 6px;
+          }
+
+          .filter-switcher button {
+            padding: 8px 4px;
+            font-size: 12px;
+            min-height: 36px;
+          }
+
+          .theme-toggle {
+            margin: 3px;
+            width: calc(100% - 6px);
+            padding: 8px;
+            font-size: 13px;
+            min-height: 36px;
+          }
+
+          .notification {
+            margin: 3px;
+            width: calc(100% - 6px);
+            padding: 10px;
+            font-size: 12px;
+          }
+
+          #map {
+            height: 50vh;
+            margin: 3px;
+            border-radius: 4px;
+          }
+
+          .filter-header .filter-title {
+            font-size: 14px;
+          }
+
+          .instructions {
+            font-size: 11px;
+          }
+
+          .selection-counter {
+            font-size: 12px;
+          }
+
+          .checkbox-item {
+            min-height: 36px;
+          }
+
+          .checkbox-item label {
+            font-size: 12px;
+          }
+
+          .clear-filter {
+            padding: 8px;
+            font-size: 12px;
+            min-height: 36px;
+          }
+        }
+
+        /* Landscape orientation for mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+          .user-filter, .group-filter, .tag-filter {
+            max-height: 40vh;
+            overflow-y: auto;
+          }
+
+          .checkbox-list {
+            max-height: 150px;
+          }
+
+          #map {
+            height: 45vh;
+          }
+        }
+
+        /* High DPI displays */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+          .checkbox-item input[type="checkbox"] {
+            transform: scale(1.1);
+          }
+
+          .collapse-toggle {
+            font-weight: bold;
+          }
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+          .checkbox-item:hover {
+            background-color: transparent;
+          }
+
+          .filter-header:hover {
+            background-color: transparent;
+          }
+
+          .clear-filter:hover {
+            opacity: 0.8;
+          }
+
+          .filter-switcher button:hover {
+            background-color: #1e90ff;
+            color: white;
+          }
+
+          .filter-switcher button.active:hover {
+            background-color: #1e90ff;
+          }
+        }
+
+        /* Mobile-specific improvements */
+        .mobile-view .filter-switcher {
+          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .mobile-view .filter-switcher button {
+          transition: all 0.2s ease;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .mobile-view .filter-switcher button::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 0;
+          height: 0;
+          background: rgba(255, 255, 255, 0.3);
+          border-radius: 50%;
+          transform: translate(-50%, -50%);
+          transition: width 0.3s ease, height 0.3s ease;
+        }
+
+        .mobile-view .filter-switcher button:active::after {
+          width: 100px;
+          height: 100px;
+        }
+
+        .mobile-view .checkbox-item {
+          transition: all 0.2s ease;
+          border-radius: 8px;
+        }
+
+        .mobile-view .checkbox-item:active {
+          background-color: #e3f2fd;
+          transform: scale(0.98);
+        }
+
+        .mobile-view .clear-filter {
+          transition: all 0.2s ease;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .mobile-view .clear-filter:active {
+          transform: scale(0.95);
+        }
+
+        .mobile-view .collapse-toggle {
+          transition: all 0.2s ease;
+        }
+
+        .mobile-view .collapse-toggle:active {
+          transform: scale(0.9);
+        }
+
+        /* Mobile landscape optimizations */
+        .mobile-landscape .filter-switcher {
+          flex-direction: row;
+          gap: 4px;
+        }
+
+        .mobile-landscape .filter-switcher button {
+          flex: 1;
+          padding: 8px 4px;
+          font-size: 12px;
+        }
+
+        /* Mobile accessibility improvements */
+        .mobile-view input[type="checkbox"]:focus {
+          outline: 2px solid #1e90ff;
+          outline-offset: 2px;
+        }
+
+        .mobile-view button:focus {
+          outline: 2px solid #1e90ff;
+          outline-offset: 2px;
+        }
+
+        /* Mobile performance optimizations */
+        .mobile-view * {
+          -webkit-tap-highlight-color: transparent;
+          -webkit-touch-callout: none;
+          -webkit-user-select: none;
+          user-select: none;
+        }
+
+        .mobile-view .checkbox-item label {
+          -webkit-user-select: none;
+          user-select: none;
+        }
+
+        /* Mobile scroll improvements */
+        .mobile-view .checkbox-list {
+          -webkit-overflow-scrolling: touch;
+          scroll-behavior: smooth;
+        }
+
+        /* Mobile notification improvements */
+        .mobile-view .notification {
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          right: 20px;
+          width: auto;
+          z-index: 10000;
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        /* Mobile theme toggle improvements */
+        .mobile-view .theme-toggle {
+          position: static;
+          width: 100%;
+          margin: 0;
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+          backdrop-filter: blur(10px);
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid #e9ecef;
+        }
+
+        /* Mobile filter improvements */
+        .mobile-view .user-filter,
+        .mobile-view .group-filter,
+        .mobile-view .tag-filter {
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+          backdrop-filter: blur(10px);
+          background: rgba(255, 255, 255, 0.95);
+        }
+
+        /* Mobile popup improvements */
+        .mobile-view .maplibregl-popup-content {
+          font-size: 14px;
+          line-height: 1.4;
+        }
+
+        .mobile-view .popup-header {
+          flex-direction: column;
+          text-align: center;
+          gap: 10px;
+        }
+
+        .mobile-view .popup-avatar {
+          width: 70px;
+          height: 70px;
+          margin: 0 auto;
+          border: 3px solid #ffffff;
+          box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.15);
+        }
+
+        .mobile-view .popup-username {
+          font-size: 16px;
+        }
+
+        .mobile-view .popup-description {
+          font-size: 14px;
+          padding: 12px;
+        }
+
+        .mobile-view .popup-tags {
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .mobile-view .popup-tag {
+          padding: 6px 10px;
+          font-size: 12px;
+        }
+
+        .mobile-view .popup-groups,
+        .mobile-view .popup-tags {
+          grid-template-columns: 1fr;
+          gap: 6px;
+          margin: 8px 0;
+        }
+
+        .mobile-view .popup-groups.collapsed,
+        .mobile-view .popup-tags.collapsed {
+          max-height: 36px; /* Оставляем место для лейбла на мобильных */
+          margin-top: 4px;
+        }
+
+        .mobile-view .popup-group,
+        .mobile-view .popup-tag {
+          padding: 8px 12px;
+          font-size: 12px;
+          min-height: 32px;
+        }
+
+        /* Dark mode support for mobile */
+        @media (prefers-color-scheme: dark) {
+          .user-filter, .group-filter, .tag-filter, .filter-switcher, .theme-toggle, .notification {
+            background: #2d2d2d;
+            color: #ffffff;
+            border: 1px solid #444;
+          }
+
+          .checkbox-list {
+            background: #1a1a1a;
+            border-color: #444;
+          }
+
+          .checkbox-item:hover {
+            background-color: #3a3a3a;
+          }
+
+          .filter-header .filter-title {
+            color: #ffffff;
+          }
+
+          .instructions {
+            color: #cccccc;
+          }
+
+          .selection-counter {
+            color: #cccccc;
+          }
+
+          .filter-switcher button {
+            background: #2d2d2d;
+            color: #ffffff;
+            border-color: #444;
+          }
+
+          .filter-switcher button.active {
+            background: #1e90ff;
+            color: #ffffff;
+          }
+
+          /* Dark mode avatar styling */
+          .popup-avatar,
+          .custom-icon img {
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+          }
+
+          /* Dark mode cluster styling */
+          .marker-cluster-small {
+            background-color: rgba(181, 226, 140, 0.8);
+            border: 2px solid rgba(110, 200, 84, 0.8);
+          }
+          .marker-cluster-small div {
+            background-color: rgba(110, 200, 84, 0.8);
+          }
+
+          .marker-cluster-medium {
+            background-color: rgba(241, 211, 87, 0.8);
+            border: 2px solid rgba(240, 194, 74, 0.8);
+          }
+          .marker-cluster-medium div {
+            background-color: rgba(240, 194, 74, 0.8);
+          }
+
+          .marker-cluster-large {
+            background-color: rgba(253, 156, 115, 0.8);
+            border: 2px solid rgba(241, 128, 23, 0.8);
+          }
+          .marker-cluster-large div {
+            background-color: rgba(241, 128, 23, 0.8);
+          }
+        }
+
+        /* Telegram Web App dark theme support */
+        .dark-theme {
+          background-color: #212121 !important;
+          color: #ffffff !important;
+        }
+
+        .dark-theme #map {
+          background-color: #212121 !important;
+        }
+
+        .dark-theme .side-panel {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+        }
+
+        .dark-theme .side-panel-header {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-bottom-color: #444 !important;
+        }
+
+        .dark-theme .panel-section {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          position: relative;
+        }
+
+        .dark-theme .side-panel .theme-toggle,
+        .dark-theme .side-panel .cluster-toggle {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+        }
+
+        .dark-theme .side-panel .theme-toggle:hover,
+        .dark-theme .side-panel .cluster-toggle:hover {
+          background: #3a3a3a !important;
+          border-color: #555 !important;
+        }
+
+        .dark-theme .filter-section {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+        }
+
+        .dark-theme .side-panel-toggle {
+          background: linear-gradient(145deg, #2d2d2d, #1a1a1a) !important;
+          color: #ffffff !important;
+        }
+
+        /* Mobile dark theme improvements */
+        .mobile-view.dark-theme .side-panel {
+          background: #2d2d2d !important;
+        }
+
+        .mobile-view.dark-theme .side-panel-header {
+          background: #2d2d2d !important;
+          border-bottom-color: #444 !important;
+        }
+
+        .mobile-view.dark-theme .panel-section {
+          background: #2d2d2d !important;
+          position: relative;
+        }
+
+        .mobile-view.dark-theme .filter-section {
+          background: #2d2d2d !important;
+          border-color: #444 !important;
+        }
+
+        .mobile-view.dark-theme .theme-toggle,
+        .mobile-view.dark-theme .cluster-toggle {
+          background: #2d2d2d !important;
+          color: #ffffff !important;
+          border-color: #444 !important;
+          position: static !important;
+          top: auto !important;
+          left: auto !important;
+        }
+
+        .mobile-view.dark-theme .theme-toggle:hover,
+        .mobile-view.dark-theme .cluster-toggle:hover {
+          background: #3a3a3a !important;
+          border-color: #555 !important;
+        }
+
+        /* Mobile styles for filters */
+        @media (max-width: 768px) {
+          /* Full screen map for mobile */
+          #map {
+            height: 100vh !important;
+            width: 100vw !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+          }
+
+          .user-filter,
+          .group-filter,
+          .tag-filter {
+            position: fixed;
+            top: 70px;
+            right: 10px;
+            left: 10px;
+            width: auto;
+            max-width: none;
+            min-width: auto;
+            max-height: 60vh;
+            z-index: 1000;
+          }
+
+          .user-filter.collapsed,
+          .group-filter.collapsed,
+          .tag-filter.collapsed {
+            top: 70px;
+            max-height: 48px;
+          }
+
+          .user-filter .filter-content,
+          .group-filter .filter-content,
+          .tag-filter .filter-content {
+            max-height: 50vh;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .user-filter,
+          .group-filter,
+          .tag-filter {
+            top: 80px;
+            padding: 10px 12px;
+            max-height: 55vh;
+          }
+
+          .user-filter.collapsed,
+          .group-filter.collapsed,
+          .tag-filter.collapsed {
+            top: 80px;
+          }
+
+          .user-filter .filter-content,
+          .group-filter .filter-content,
+          .tag-filter .filter-content {
+            max-height: 45vh;
+          }
+        }
+
+        @media (max-width: 360px) {
+          .user-filter,
+          .group-filter,
+          .tag-filter {
+            top: 85px;
+            padding: 8px 10px;
+            max-height: 50vh;
+          }
+
+          .user-filter.collapsed,
+          .group-filter.collapsed,
+          .tag-filter.collapsed {
+            top: 85px;
+          }
+
+          .user-filter .filter-content,
+          .group-filter .filter-content,
+          .tag-filter .filter-content {
+            max-height: 40vh;
+          }
+        }
+
+        /* Mobile indicator for active filter */
+        .mobile-filter-indicator {
+          display: none;
+          position: fixed;
+          top: 60px;
+          left: 50%;
+          transform: translateX(-50%);
+          z-index: 999;
+          background: rgba(30, 144, 255, 0.9);
+          color: white;
+          padding: 6px 12px;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 600;
+          backdrop-filter: blur(10px);
+          box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        @media (max-width: 768px) {
+          .mobile-filter-indicator {
+            display: block;
+          }
+        }
+
+        /* Enhanced mobile touch support */
+        @media (max-width: 768px) {
+          .filter-switcher button,
+          .user-filter .checkbox-item,
+          .group-filter .checkbox-item,
+          .tag-filter .checkbox-item {
+            -webkit-tap-highlight-color: rgba(30, 144, 255, 0.3);
+            touch-action: manipulation;
+          }
+
+          .filter-switcher button:active,
+          .user-filter .checkbox-item:active,
+          .group-filter .checkbox-item:active,
+          .tag-filter .checkbox-item:active {
+            transform: scale(0.98);
+            transition: transform 0.1s ease;
+          }
+        }
+
+        /* Update map margins based on visible filters */
+        .update-map-margins {
+          margin-top: 200px;
+        }
+
+
+
+        /* Mobile styles for unified filter */
+        @media (max-width: 768px) {
+          .unified-filter {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            transform: none;
+            min-width: auto;
+            max-width: none;
+            width: auto;
+            padding: 12px 16px;
+          }
+
+          .unified-filter .filter-header {
+            flex-direction: column;
+            gap: 12px;
+            align-items: stretch;
+          }
+
+          .unified-filter .filter-content {
+            max-height: 50vh;
+          }
+
+          .unified-filter .filter-actions {
+            flex-direction: column;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .unified-filter {
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            padding: 10px 12px;
+          }
+
+          .unified-filter .filter-title {
+            font-size: 15px;
+          }
+
+          .unified-filter .checkbox-item {
+            padding: 6px 8px;
+            margin: 6px 0;
+          }
+
+          .unified-filter .checkbox-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+          }
+
+          .unified-filter .checkbox-item label {
+            font-size: 13px;
+          }
+        }
+
+        /* Side Panel Styles */
+        .side-panel-toggle {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          z-index: 1003;
+          background: linear-gradient(145deg, #ffffff, #f0f0f3);
+          border: none;
+          border-radius: 12px;
+          padding: 12px 16px;
+          box-shadow: 6px 6px 10px rgba(0, 0, 0, 0.15), -6px -6px 10px rgba(255, 255, 255, 0.5);
+          cursor: pointer;
+          font-family: 'Roboto', sans-serif;
+          font-weight: 500;
+          color: #333;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          transition: all 0.3s ease;
+        }
+
+        .side-panel-toggle:hover {
+          transform: translateY(-2px);
+          box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2), -8px -8px 15px rgba(255, 255, 255, 0.6);
+        }
+
+        .side-panel-toggle .toggle-text {
+          font-size: 14px;
+        }
+
+        /* Mobile side panel toggle */
+        .mobile-view .side-panel-toggle {
+          top: 15px;
+          right: 15px;
+          padding: 10px 14px;
+          border-radius: 10px;
+          font-size: 13px;
+        }
+
+        .mobile-view .side-panel-toggle .toggle-text {
+          font-size: 13px;
+        }
+
+        .side-panel {
+          position: fixed;
+          top: 0;
+          right: -400px;
+          width: 400px;
+          height: 100vh;
+          background: #ffffff;
+          box-shadow: -6px 0 15px rgba(0, 0, 0, 0.1);
+          z-index: 1002;
+          transition: right 0.3s ease, transform 0.2s ease;
+          overflow-y: auto;
+          border-radius: 12px 0 0 12px;
+          will-change: transform;
+        }
+
+        .side-panel.open {
+          right: 0;
+        }
+
+        .side-panel-header {
+          background: #ffffff;
+          color: #333;
+          padding: 20px;
+          border-radius: 12px 0 0 0;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #e9ecef;
+        }
+
+        .side-panel-header h3 {
+          margin: 0;
+          font-size: 18px;
+          font-weight: 600;
+        }
+
+        .close-panel {
+          background: #f8f9fa;
+          border: 1px solid #e9ecef;
+          color: #333;
+          border-radius: 50%;
+          width: 32px;
+          height: 32px;
+          cursor: pointer;
+          font-size: 16px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: background 0.3s ease;
+        }
+
+        .close-panel:hover {
+          background: #e9ecef;
+        }
+
+        .side-panel-content {
+          padding: 12px;
+          position: relative;
+        }
+
+        /* Mobile side panel improvements */
+        .mobile-view .side-panel {
+          width: 100vw;
+          right: -100vw;
+          border-radius: 0;
+        }
+
+        .mobile-view .side-panel.open {
+          right: 0;
+        }
+
+        .mobile-view .side-panel-header {
+          padding: 15px;
+          border-radius: 0;
+        }
+
+        .mobile-view .side-panel-header h3 {
+          font-size: 16px;
+        }
+
+        .mobile-view .side-panel-content {
+          padding: 10px;
+          position: relative;
+        }
+
+        .panel-section {
+          margin-bottom: 20px;
+          padding: 15px;
+          background: #ffffff;
+          border-radius: 12px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          position: relative;
+        }
+
+        .panel-section h4 {
+          margin: 0 0 15px 0;
+          color: #333;
+          font-size: 16px;
+          font-weight: 600;
+        }
+
+        .panel-section h5 {
+          margin: 15px 0 10px 0;
+          color: #555;
+          font-size: 14px;
+          font-weight: 500;
+        }
+
+        /* Mobile panel section improvements */
+        .mobile-view .panel-section {
+          margin-bottom: 15px;
+          padding: 12px;
+          border-radius: 10px;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+          position: relative;
+        }
+
+        .mobile-view .panel-section h4 {
+          font-size: 15px;
+          margin-bottom: 12px;
+        }
+
+        .mobile-view .panel-section h5 {
+          font-size: 13px;
+          margin: 12px 0 8px 0;
+        }
+
+        .filter-instructions {
+          color: #666;
+          font-size: 13px;
+          margin-bottom: 15px;
+          line-height: 1.4;
+        }
+
+        /* Mobile filter instructions */
+        .mobile-view .filter-instructions {
+          font-size: 12px;
+          margin-bottom: 12px;
+          line-height: 1.3;
+        }
+
+        .combined-filters {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .filter-section {
+          padding: 15px;
+          background: #ffffff;
+          border-radius: 8px;
+          border: 1px solid #e9ecef;
+        }
+
+        /* Mobile filter section */
+        .mobile-view .filter-section {
+          padding: 12px;
+          border-radius: 6px;
+        }
+
+        .select-all-container {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 10px;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+          border: 1px solid #e9ecef;
+        }
+
+        .select-all-container input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+        }
+
+        .select-all-container label {
+          font-size: 13px;
+          font-weight: 500;
+          color: #333;
+          cursor: pointer;
+        }
+
+        .checkbox-list {
+          max-height: 200px;
+          overflow-y: auto;
+          margin-bottom: 10px;
+          padding: 8px;
+          background: white;
+          border-radius: 6px;
+          border: 1px solid #e9ecef;
+        }
+
+        .checkbox-item {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 8px;
+          margin: 4px 0;
+          border-radius: 4px;
+          transition: background 0.2s ease;
+        }
+
+        .checkbox-item:hover {
+          background: #f8f9fa;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+          width: 16px;
+          height: 16px;
+        }
+
+        .checkbox-item label {
+          font-size: 13px;
+          color: #333;
+          cursor: pointer;
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .tag-color {
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          flex-shrink: 0;
+        }
+
+        .selection-counter {
+          font-size: 12px;
+          color: #666;
+          text-align: center;
+          padding: 8px;
+          background: #f8f9fa;
+          border-radius: 6px;
+          font-weight: 500;
+          border: 1px solid #e9ecef;
+        }
+
+        .filter-actions {
+          margin-top: 20px;
+          text-align: center;
+        }
+
+        .clear-filter.combined {
+          background: linear-gradient(145deg, #ff6b6b, #ee5a52);
+          color: white;
+          border: none;
+          border-radius: 8px;
+          padding: 10px 20px;
+          font-size: 14px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .clear-filter.combined:hover {
+          transform: translateY(-1px);
+          box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .side-panel-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100vw;
+          height: 100vh;
+          background: rgba(0, 0, 0, 0.5);
+          z-index: 1000;
+          opacity: 0;
+          visibility: hidden;
+          transition: all 0.3s ease;
+        }
+
+        .side-panel-overlay.active {
+          opacity: 1;
+          visibility: visible;
+        }
+
+        .theme-toggle {
+          background: linear-gradient(145deg, #667eea, #764ba2);
+          color: white;
+          border: none;
+          border-radius: 8px;
+          padding: 10px 16px;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          width: 100%;
+          box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .theme-toggle:hover {
+          transform: translateY(-1px);
+          box-shadow: 6px 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+          .side-panel {
+            width: 100vw;
+            right: -100vw;
+            border-radius: 0;
+          }
+
+          .side-panel-toggle {
+            top: 10px;
+            right: 10px;
+            padding: 12px 16px;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          }
+
+          .side-panel-toggle .toggle-text {
+            display: none;
+          }
+
+          .side-panel-toggle span:first-child {
+            font-size: 18px;
+          }
+
+
+
+          .checkbox-list {
+            max-height: 120px;
+            padding: 6px;
+          }
+
+          .checkbox-item {
+            padding: 8px 6px;
+            margin: 3px 0;
+          }
+
+          .checkbox-item label {
+            font-size: 14px;
+          }
+
+          .select-all-container {
+            padding: 10px;
+            margin-bottom: 8px;
+          }
+
+          .select-all-container label {
+            font-size: 14px;
+          }
+
+          .selection-counter {
+            font-size: 13px;
+            padding: 10px;
+          }
+
+          .side-panel-header {
+            padding: 20px 15px;
+            border-radius: 0;
+          }
+
+          .side-panel-header h3 {
+            font-size: 18px;
+          }
+
+          .close-panel {
+            width: 36px;
+            height: 36px;
+            font-size: 18px;
+          }
+
+          .side-panel-content {
+            padding: 10px;
+          }
+
+          .filter-instructions {
+            font-size: 14px;
+            margin-bottom: 12px;
+          }
+
+          .clear-filter.combined {
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 10px;
+          }
+
+          .theme-toggle {
+            padding: 12px 16px;
+            font-size: 14px;
+            border-radius: 10px;
+          }
+        }
+
+        /* Extra small mobile devices */
+        @media (max-width: 480px) {
+          .side-panel-toggle {
+            top: 8px;
+            right: 8px;
+            width: 44px;
+            height: 44px;
+          }
+
+          .side-panel-toggle span:first-child {
+            font-size: 16px;
+          }
+
+
+
+          .side-panel-header {
+            padding: 18px 12px;
+          }
+
+          .side-panel-header h3 {
+            font-size: 16px;
+          }
+
+          .side-panel-content {
+            padding: 12px;
+          }
+
+          .checkbox-list {
+            max-height: 100px;
+          }
+
+          .checkbox-item {
+            padding: 6px 4px;
+          }
+
+          .checkbox-item label {
+            font-size: 13px;
+          }
+        }
+
+        /* Landscape mobile orientation */
+        @media (max-width: 768px) and (orientation: landscape) {
+          .side-panel {
+            height: 100vh;
+            overflow-y: auto;
+          }
+
+          .checkbox-list {
+            max-height: 80px;
+          }
+
+          .side-panel-header {
+            padding: 15px;
+          }
+
+          .side-panel-content {
+            padding: 12px;
+          }
+        }
+
+        /* Hide old filter elements */
+        .unified-filter,
+        .mobile-filter-indicator {
+          display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+
+<div class="notification" id="notification"></div>
+
+<!-- Side Panel Toggle Button -->
+<button class="side-panel-toggle" id="sidePanelToggle" onclick="toggleSidePanel()">
+  <span>⚙️</span>
+  <span class="toggle-text">Настройки и фильтры</span>
+</button>
+
+<!-- Side Panel -->
+<div class="side-panel" id="sidePanel">
+  <div class="side-panel-header">
+    <h3>⚙️ Настройки и фильтры</h3>
+    <button class="close-panel" onclick="toggleSidePanel()">✕</button>
+  </div>
+
+  <div class="side-panel-content">
+    <!-- Theme Selection -->
+    <div class="panel-section">
+      <button class="theme-toggle" disabled>🗺️ Тема: Jawg Terrain</button>
+    </div>
+
+    <!-- Clustering Settings -->
+    <div class="panel-section">
+      <h4>📍 Группировка маркеров</h4>
+      <div class="filter-instructions">Настройки группировки близких точек на карте</div>
+      <button class="cluster-toggle" onclick="toggleClustering()">📍 Группировка: ВКЛ</button>
+    </div>
+
+    <!-- Combined Filters -->
+    <div class="panel-section">
+      <h4>🔗 Комбинированные фильтры</h4>
+      <div class="filter-instructions">Выберите пользователей, группы и теги одновременно</div>
+
+      <div class="combined-filters">
+        <!-- Users Section -->
+        <div class="filter-section">
+          <h5>👥 Пользователи</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllUsersCombined" onchange="toggleSelectAllUsers()">
+            <label for="selectAllUsersCombined">Выбрать всех пользователей</label>
+          </div>
+          <div class="checkbox-list" id="userCheckboxesCombined">
+            <!-- User checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="userSelectionCounterCombined">Выбрано: 0 пользователей</div>
+        </div>
+
+        <!-- Groups Section -->
+        <div class="filter-section">
+          <h5>🤝 Группы</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllGroupsCombined" onchange="toggleSelectAllGroups()">
+            <label for="selectAllGroupsCombined">Выбрать все группы</label>
+          </div>
+          <div class="checkbox-list" id="groupCheckboxesCombined">
+            <!-- Group checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="groupSelectionCounterCombined">Выбрано: 0 групп</div>
+        </div>
+
+        <!-- Tags Section -->
+        <div class="filter-section">
+          <h5>🏷️ Теги</h5>
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllTagsCombined" onchange="toggleSelectAllTags()">
+            <label for="selectAllTagsCombined">Выбрать все теги</label>
+          </div>
+          <div class="checkbox-list" id="tagCheckboxesCombined">
+            <!-- Tag checkboxes will be populated here -->
+          </div>
+          <div class="selection-counter" id="tagSelectionCounterCombined">Выбрано: 0 тегов</div>
+        </div>
+      </div>
+
+      <div class="filter-actions">
+        <button class="clear-filter combined" onclick="clearAllFilters()">Очистить все</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Side Panel Overlay -->
+<div class="side-panel-overlay" id="sidePanelOverlay" onclick="toggleSidePanel()"></div>
+
+<!-- Sticky App Container -->
+<div id="wrap" class="mobile-wrap">
+    <div id="content" class="mobile-content">
+        <!-- Map Container -->
+        <div id="map"></div>
+    </div>
+</div>
+
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=103769265', 'ym');
+
+    ym(103769265, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/103769265" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+
+<script src='https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js'></script>
+<script>
+      // Инициализация Telegram Web App для полноэкранного режима
+      if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+
+        // Отключаем вертикальные свайпы через allow_vertical_swipe = false
+        console.log('🔧 TELEGRAM: Устанавливаю allow_vertical_swipe = false');
+        if (typeof tg.allow_vertical_swipe !== 'undefined') {
+          tg.allow_vertical_swipe = false;
+          console.log('🔧 TELEGRAM: allow_vertical_swipe успешно установлен в false');
+        } else {
+          console.log('🔧 TELEGRAM: allow_vertical_swipe не поддерживается в этой версии');
+        }
+
+        // Инициализируем Web App
+        tg.ready();
+
+        // Устанавливаем полноэкранный режим
+        tg.expand();
+
+        // Отключаем вертикальные свайпы через официальный API
+        console.log('🔧 TELEGRAM: Отключаю вертикальные свайпы через allow_vertical_swipe = false');
+        if (tg.setHeaderColor) {
+          tg.setHeaderColor('#ffffff');
+        }
+        if (tg.setBackgroundColor) {
+          tg.setBackgroundColor('#ffffff');
+        }
+
+        // Показываем MainButton для предотвращения сворачивания
+        console.log('🔧 TELEGRAM: Показываю MainButton для предотвращения сворачивания');
+        tg.MainButton.show();
+        tg.MainButton.setText('🗺️ Карта активна');
+        tg.MainButton.onClick(() => {
+          console.log('🔧 TELEGRAM: MainButton кликнута пользователем');
+        });
+
+        // Включаем подтверждение закрытия
+        console.log('🔧 TELEGRAM: Включаю подтверждение закрытия Web App');
+        tg.enableClosingConfirmation();
+
+        // Применяем Sticky App CSS для предотвращения сворачивания
+        console.log('🔧 TELEGRAM: Применяю Sticky App CSS для предотвращения сворачивания');
+
+        // Проверяем платформу - некоторые версии Telegram не нуждаются в sticky CSS
+        const platform = tg.platform;
+        if (['macos', 'tdesktop', 'weba', 'web', 'webk'].includes(platform)) {
+          console.log('🔧 TELEGRAM: Платформа', platform, '- sticky CSS не нужен');
+        } else {
+          console.log('🔧 TELEGRAM: Платформа', platform, '- применяю sticky CSS');
+          document.body.classList.add('mobile-body');
+          document.getElementById('wrap').classList.add('mobile-wrap');
+          document.getElementById('content').classList.add('mobile-content');
+        }
+
+
+
+        // Устанавливаем тему
+        if (tg.colorScheme === 'dark') {
+          document.body.classList.add('dark-theme');
+        }
+
+        // Логируем информацию о Web App
+        console.log('Telegram Web App initialized:', {
+          platform: tg.platform,
+          version: tg.version,
+          colorScheme: tg.colorScheme,
+          themeParams: tg.themeParams
+        });
+
+        // Проверяем доступность API методов
+        console.log('🔧 TELEGRAM: Проверяю доступность API методов:', {
+          hasMainButton: !!tg.MainButton,
+          hasBackButton: !!tg.BackButton,
+          hasClosingConfirmation: typeof tg.enableClosingConfirmation === 'function',
+          hasHeaderColor: typeof tg.setHeaderColor === 'function',
+          hasBackgroundColor: typeof tg.setBackgroundColor === 'function',
+          allowVerticalSwipe: tg.allow_vertical_swipe
+        });
+
+        // Функция для принудительного предотвращения сворачивания
+        function preventCollapsing() {
+          console.log('🔧 TELEGRAM: Принудительно предотвращаю сворачивание');
+
+          // Показываем MainButton
+          if (tg.MainButton) {
+            tg.MainButton.show();
+            tg.MainButton.setText('🔒 Защищено от сворачивания');
+          }
+
+          // Блокируем скролл
+          window.scrollTo(0, 0);
+
+          // Дополнительная защита через CSS
+          document.body.style.overflow = 'hidden';
+          document.body.style.position = 'fixed';
+          document.body.style.width = '100%';
+          document.body.style.height = '100%';
+
+          setTimeout(() => {
+            if (tg.MainButton) {
+              tg.MainButton.setText('🗺️ Карта активна');
+            }
+          }, 2000);
+        }
+
+        // Запускаем защиту каждые 3 секунды
+        setInterval(preventCollapsing, 3000);
+      } else {
+        console.log('Telegram Web App not available, running in browser mode');
+      }
+
+      // MapLibre GL doesn't need default icon setup
+
+      let map;
+              let currentThemeIndex = 0; // 0: Jawg Terrain (only theme available)
+      const THEME_NAMES = ['Jawg Terrain'];
+      let currentMarkers = []; // Store current markers for easy removal
+      let allUsers = []; // Store all users for the filter
+      let allGroups = []; // Store all groups for the filter
+      let allTags = []; // Store all tags for the filter
+      let markerSources = []; // Store marker sources for easy removal
+
+            // MapLibre GL style configuration - Jawg Terrain only
+      const mapStyles = [
+        // Jawg Terrain (default)
+        {
+          version: 8,
+          sources: {
+            'jawg-terrain': {
+              type: 'raster',
+              tiles: ['https://tile.jawg.io/jawg-terrain/{z}/{x}/{y}.png?access-token=ktuImApdUem8NfVnJoWuPdbN1i3BUpen61GNKpkOiyH2WKLR1HZ8WbJUATAJDRl5'],
+              tileSize: 256,
+              attribution: '&copy; Jawg Maps'
+            }
+          },
+          layers: [{
+            id: 'jawg-terrain-layer',
+            type: 'raster',
+            source: 'jawg-terrain',
+            minzoom: 0,
+            maxzoom: 18
+          }]
+        }
+      ];
+
+      // Инициализация карты MapLibre GL
+      console.log('🗺️ Initializing map with theme index:', currentThemeIndex);
+      console.log('🗺️ Theme name:', THEME_NAMES[currentThemeIndex]);
+      console.log('🗺️ Map style object:', mapStyles[currentThemeIndex]);
+
+      map = new maplibregl.Map({
+        container: 'map',
+        style: mapStyles[currentThemeIndex], // Загружаем стиль Jawg Terrain по умолчанию
+        center: [37.6173, 55.7558], // [lng, lat] for MapLibre GL
+        zoom: 5,
+        minZoom: 0,
+        maxZoom: 22
+      });
+
+      // Verify the map style is loaded correctly
+      map.on('load', () => {
+        console.log('🗺️ Map loaded successfully');
+        console.log('🗺️ Current map style:', map.getStyle());
+        console.log('🗺️ Expected theme: Jawg Terrain');
+      });
+
+                        // Дополнительная защита от свайпов вниз (если sticky CSS не сработает)
+        if (window.Telegram && window.Telegram.WebApp) {
+          console.log('🔧 TELEGRAM: Добавляю дополнительную защиту от свайпов');
+
+          let startY = 0;
+
+          document.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 1) {
+              startY = e.touches[0].clientY;
+            }
+          }, { passive: true });
+
+          document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 1) {
+              const currentY = e.touches[0].clientY;
+              const deltaY = currentY - startY;
+
+              // Блокируем любые свайпы вниз начиная с 30px
+              if (deltaY > 30) {
+                console.log('🔧 TELEGRAM: Блокирую свайп вниз - deltaY:', deltaY);
+                e.preventDefault();
+                e.stopPropagation();
+
+                // Показываем предупреждение
+                if (tg.MainButton) {
+                  tg.MainButton.setText('⚠️ Свайп заблокирован');
+                  setTimeout(() => {
+                    tg.MainButton.setText('🗺️ Карта активна');
+                  }, 1000);
+                }
+              }
+            }
+          }, { passive: false });
+
+          // Дополнительная агрессивная защита - блокируем все движения вниз
+          document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 1) {
+              const currentY = e.touches[0].clientY;
+              const deltaY = currentY - startY;
+
+              // Блокируем любые движения вниз больше 20px
+              if (deltaY > 20) {
+                console.log('🔧 TELEGRAM: Агрессивная блокировка - deltaY:', deltaY);
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }
+          }, { passive: false });
+
+          // Блокируем скролл на уровне документа
+          document.addEventListener('scroll', function(e) {
+            console.log('🔧 TELEGRAM: Блокирую скролл документа');
+            e.preventDefault();
+            e.stopPropagation();
+            window.scrollTo(0, 0);
+          }, { passive: false });
+
+          // Блокируем wheel события
+          document.addEventListener('wheel', function(e) {
+            if (e.deltaY > 0) { // скролл вниз
+              console.log('🔧 TELEGRAM: Блокирую wheel скролл вниз');
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, { passive: false });
+
+          // Блокируем keydown события для стрелок
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+              console.log('🔧 TELEGRAM: Блокирую клавишу вниз');
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }, { passive: false });
+        }
+
+      // Базовые слои
+      // Tile layers are now defined in mapStyles array
+
+      // MapLibre GL themes are now defined in mapStyles array
+
+
+
+      // Стартуем с 4 темы (индекс 3) после инициализации всех слоев
+
+
+      // Управление кластеризацией маркеров (simplified for MapLibre GL)
+      let clusteringEnabled = true;
+      function toggleClustering() {
+        clusteringEnabled = !clusteringEnabled;
+
+        if (clusteringEnabled) {
+          document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВКЛ';
+        } else {
+          document.querySelector('.cluster-toggle').textContent = '📍 Группировка: ВЫКЛ';
+        }
+
+        // Reload markers with current clustering setting
+        if (currentMarkers.length > 0) {
+          clearMarkers();
+          loadMapData();
+        }
+      }
+      window.toggleClustering = toggleClustering; // чтобы onclick в разметке работал
+
+      // Create marker element for MapLibre GL
+      function createMarkerElement(avatarUrl) {
+        const el = document.createElement('div');
+        el.className = 'custom-icon';
+        el.style.width = '32px';
+        el.style.height = '32px';
+        el.style.borderRadius = '50%';
+        el.style.border = '3px solid #ffffff';
+        el.style.boxShadow = '0 0 0 3px rgba(0, 0, 0, 0.15)';
+        el.style.overflow = 'hidden';
+
+        const img = document.createElement('img');
+        img.src = avatarUrl;
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '50%';
+
+        el.appendChild(img);
+        return el;
+      }
+
+      // Уведомления
+      function showNotification(message, isError = false) {
+        const notification = document.getElementById('notification');
+        notification.textContent = message;
+        notification.style.display = 'block';
+        notification.style.backgroundColor = isError ? '#ffebee' : '#e8f5e9';
+        setTimeout(() => { notification.style.display = 'none'; }, 5000);
+      }
+
+      // Обновление стадии обучения
+      async function updateTrainingStage(telegramId, newStage) {
+        try {
+          const response = await fetch('/api/user/update_training_stage', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telegram_id: telegramId, new_training_stage: newStage })
+          });
+          const data = await response.json();
+          if (data.status === 'error') {
+            showNotification(`Ошибка: ${data.message}`, true);
+            return false;
+          }
+          showNotification(`Стадия обучения обновлена: ${newStage}`);
+          return true;
+        } catch {
+          showNotification('Ошибка сети при обновлении стадии', true);
+          return false;
+        }
+      }
+
+        // Lightweight existence check without fetch/HEAD
+      function checkImage(url) {
+        return new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => resolve(true);   // exists and decodes
+            img.onerror = () => resolve(false); // 404/broken
+            img.decoding = 'async';
+            img.loading = 'eager';
+            img.src = url + `?t=${Date.now()}`; // cache-bust to avoid stale 404s during dev
+        });
+      }
+
+      // Загрузка точек
+      async function loadMapData(userIds = null, groupIds = null, tagIds = null) {
+        console.log('loadMapData called with:', { userIds, groupIds, tagIds });
+        console.log('loadMapData: Starting to load map data...');
+        try {
+          // Clear existing markers
+          clearMarkers();
+
+          // If we have active filters, ensure the map is empty initially
+          if ((userIds && userIds.length > 0) || (groupIds && groupIds.length > 0) || (tagIds && tagIds.length > 0)) {
+            console.log('Active filters detected, ensuring map is empty before loading filtered data');
+
+            // Show notification that filters are being applied
+            if (userIds && userIds.length > 0) {
+              const userNames = allUsers
+                .filter(user => userIds.includes(user.id.toString()))
+                .map(user => user.username || user.first_name || `User ${user.id}`)
+                .join(', ');
+              showNotification(`Применяю фильтр по пользователям: ${userNames}`, false);
+            }
+            if (groupIds && groupIds.length > 0) {
+              const groupNames = allGroups
+                .filter(group => groupIds.includes(group.id.toString()))
+                .map(group => group.title)
+                .join(', ');
+              showNotification(`Применяю фильтр по группам: ${groupNames}`, false);
+            }
+            if (tagIds && tagIds.length > 0) {
+              const tagNames = allTags
+                .filter(tag => tagIds.includes(tag.id.toString()))
+                .map(tag => tag.name)
+                .join(', ');
+              showNotification(`Применяю фильтр по тегам: ${tagNames}`, false);
+            }
+          }
+
+          // Build URL with filters if specified
+          let url = '/api/all-map-data';
+          let queryParams = [];
+
+          if (userIds && userIds.length > 0) {
+            // Add multiple user IDs as query parameters
+            console.log('Filtering by user IDs:', userIds);
+            const userParams = userIds.map(id => `user_id=${id}`);
+            queryParams = queryParams.concat(userParams);
+            console.log('loadMapData: Adding user filter parameters:', userParams);
+          }
+
+          if (groupIds && groupIds.length > 0) {
+            // Add multiple group IDs as query parameters
+            const groupParams = groupIds.map(id => `group_id=${id}`);
+            queryParams = queryParams.concat(groupParams);
+            console.log('loadMapData: Adding group filter parameters:', groupParams);
+          }
+
+          if (tagIds && tagIds.length > 0) {
+            // Add multiple tag IDs as query parameters
+            const tagParams = tagIds.map(id => `tag_id=${id}`);
+            queryParams = queryParams.concat(tagParams);
+            console.log('loadMapData: Adding tag filter parameters:', tagParams);
+          }
+
+          if (queryParams.length > 0) {
+            url += `?${queryParams.join('&')}`;
+            console.log('loadMapData: Final URL with filters:', url);
+          } else {
+            console.log('loadMapData: No filters applied, loading all locations');
+            console.log('loadMapData: Final URL without filters:', url);
+          }
+
+          const response = await fetch(url);
+          const data = await response.json();
+
+          // debug
+          console.log('API response:', data);
+          console.log('URL requested:', url);
+          console.log('Number of locations received:', data.locations ? data.locations.length : 0);
+
+          if (!data.locations) {
+            console.warn('loadMapData: No locations array in API response');
+            return;
+          }
+
+          if (data.locations.length === 0) {
+            console.log('loadMapData: API returned 0 locations');
+
+            // Ensure map is completely empty when no results
+            clearMarkers();
+
+            // Show notification when no locations found for selected filters
+            if (userIds && userIds.length > 0) {
+              const userNames = allUsers
+                .filter(user => userIds.includes(user.id.toString()))
+                .map(user => user.username || user.first_name || `User ${user.id}`)
+                .join(', ');
+              showNotification(`У пользователя(ей) ${userNames} нет локаций на карте`, false);
+            } else if (groupIds && groupIds.length > 0) {
+              const groupNames = allGroups
+                .filter(group => groupIds.includes(group.id.toString()))
+                .map(group => group.title)
+                .join(', ');
+              showNotification(`В группе(ах) ${groupNames} нет локаций на карте`, false);
+            } else if (tagIds && tagIds.length > 0) {
+              const tagNames = allTags
+                .filter(tag => tagIds.includes(tag.id.toString()))
+                .map(tag => tag.name)
+                .join(', ');
+              showNotification(`Для тега(ов) ${tagNames} нет локаций на карте`, false);
+            } else {
+              showNotification('На карте нет локаций', false);
+            }
+
+            return;
+          }
+
+          for (const loc of data.locations) {
+            console.log('Processing location:', {
+              id: loc.id,
+              description: loc.description,
+              user_id: loc.user_id,
+              username: loc.username,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              tags: loc.tags,
+              groups: loc.groups, // Add groups to logging
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
+
+            // Validate location data
+            if (!loc.latitude || !loc.longitude) {
+              console.warn('Skipping location with invalid coordinates:', loc);
+              continue;
+            }
+
+            // Check if this location should be displayed based on user filter
+            if (userIds && userIds.length > 0) {
+              // If filtering is active, only show locations from selected users
+              if (!userIds.includes(loc.user_id.toString())) {
+                console.log('Skipping location due to user filter:', {
+                  location_user_id: loc.user_id,
+                  selected_user_ids: userIds,
+                  location_description: loc.description
+                });
+                continue; // Skip this location if user is not in the filter
+              } else {
+                console.log('Location passed user filter:', {
+                  location_user_id: loc.user_id,
+                  selected_user_ids: userIds,
+                  location_description: loc.description
+                });
+              }
+            }
+
+            // Check if this location should be displayed based on tag filter
+            if (tagIds && tagIds.length > 0) {
+              // If filtering is active, only show locations with selected tags
+              const locationTagIds = loc.tags ? loc.tags.map(tag => tag.id.toString()) : [];
+              const hasMatchingTag = tagIds.some(tagId => locationTagIds.includes(tagId.toString()));
+
+              if (!hasMatchingTag) {
+                console.log('Skipping location due to tag filter:', {
+                  location_tag_ids: locationTagIds,
+                  selected_tag_ids: tagIds,
+                  location_description: loc.description
+                });
+                continue; // Skip this location if it doesn't have matching tags
+              } else {
+                console.log('Location passed tag filter:', {
+                  location_tag_ids: locationTagIds,
+                  selected_tag_ids: tagIds,
+                  location_description: loc.description
+                });
+              }
+            }
+
+            // Note: Group filtering is handled on the backend
+            if (groupIds && groupIds.length > 0) {
+              console.log('Location passed group filter (backend filtered):', {
+                location_user_id: loc.user_id,
+                selected_group_ids: groupIds,
+                location_description: loc.description
+              });
+            }
+
+            console.log('Location passed all filters, proceeding to add marker:', {
+              location_description: loc.description,
+              location_user_id: loc.user_id,
+              location_tags: loc.tags,
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
+
+            const avatarFlaskUrl = `/images/${loc.user_id}.jpg`;
+            const avatarDefaultUrl = 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
+
+            const hasAvatar = loc.user_id && await checkImage(avatarFlaskUrl);
+            const finalAvatarUrl = hasAvatar ? avatarFlaskUrl : avatarDefaultUrl;
+
+            // Create MapLibre GL marker
+            const markerId = `marker-${loc.id || Date.now()}-${Math.random()}`;
+
+            // Add marker image to map if not already added
+            if (!map.hasImage(markerId)) {
+              const img = new Image();
+              img.onload = () => {
+                map.addImage(markerId, img);
+              };
+              img.src = finalAvatarUrl;
+            }
+
+            // Create popup content
+            const popupContent = `
+                <div class="popup-header">
+                    <img class="popup-avatar" src="${finalAvatarUrl}" alt="avatar" />
+                    <div class="popup-username">
+                        <a href="https://t.me/${loc.username}" target="_blank" class="popup-link">
+                            ${loc.username}
+                        </a>
+                    </div>
+                </div>
+                <div class="popup-description">
+                    ${loc.description}
+                </div>
+                ${groupsHtml}
+                ${tagsHtmlWithLabel}
+            `;
+
+            const popup = new maplibregl.Popup({
+              offset: 25,
+              closeButton: true,
+              closeOnClick: false
+            }).setHTML(popupContent);
+
+            // Add marker to map
+            const marker = new maplibregl.Marker({
+              element: createMarkerElement(finalAvatarUrl),
+              anchor: 'bottom'
+            })
+            .setLngLat([loc.longitude, loc.latitude])
+            .setPopup(popup)
+            .addTo(map);
+
+            currentMarkers.push(marker); // Store marker for later removal
+
+            console.log('Added marker for location:', {
+              id: loc.id,
+              description: loc.description,
+              user_id: loc.user_id,
+              username: loc.username,
+              latitude: loc.latitude,
+              longitude: loc.longitude,
+              tags: loc.tags,
+              marker_index: currentMarkers.length - 1,
+              active_filters: {
+                userIds: userIds || [],
+                groupIds: groupIds || [],
+                tagIds: tagIds || []
+              }
+            });
+
+            // Create popup with tags (old code removed - now using tagsHtmlWithLabel below)
+
+            // Create groups HTML if groups exist
+            let groupsHtml = '';
+            console.log('Location groups:', loc.groups); // Debug logging
+            if (loc.groups && loc.groups.length > 0) {
+              groupsHtml = '<div class="popup-groups collapsed">';
+              groupsHtml += '<span class="popup-groups-label" onclick="toggleSection(this.parentElement, \'groups\')">';
+              groupsHtml += 'Группы <span class="collapse-icon collapsed">▶</span>';
+              groupsHtml += '</span>';
+              loc.groups.forEach(group => {
+                groupsHtml += `<span class="popup-group">${group}</span>`;
+              });
+              groupsHtml += '</div>';
+            }
+
+            // Create tags HTML with label
+            let tagsHtmlWithLabel = '';
+            if (loc.tags && loc.tags.length > 0) {
+              tagsHtmlWithLabel = '<div class="popup-tags collapsed">';
+              tagsHtmlWithLabel += '<span class="popup-tags-label" onclick="toggleSection(this.parentElement, \'tags\')">';
+              tagsHtmlWithLabel += 'Теги <span class="collapse-icon collapsed">▶</span>';
+              tagsHtmlWithLabel += '</span>';
+              loc.tags.forEach(tag => {
+                tagsHtmlWithLabel += `<span class="popup-tag">${tag.name}</span>`;
+              });
+              tagsHtmlWithLabel += '</div>';
+            }
+
+            // Popup is already set in the marker creation above
+          }
+
+          console.log('loadMapData: Finished adding markers. Total markers on map:', currentMarkers.length);
+        } catch (e) {
+          console.error('loadMapData: Error loading map data:', e);
+          showNotification('Не удалось загрузить данные карты', true);
+          console.log(e);
+        }
+      }
+
+      // Load users for the filter dropdown
+      async function loadUsers() {
+        try {
+          const response = await fetch('/api/users');
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            allUsers = data.data;
+            console.log('Loaded users:', allUsers);
+            populateCombinedUserCheckboxes();
+          }
+        } catch (e) {
+          console.log('Error loading users:', e);
+        }
+      }
+
+      // Load groups for the group filter
+      async function loadGroups() {
+        try {
+          const response = await fetch('/api/groups');
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            allGroups = data.data;
+            console.log('Loaded groups:', allGroups);
+            populateCombinedGroupCheckboxes();
+          }
+        } catch (e) {
+          console.log('Error loading groups:', e);
+        }
+      }
+
+      // Load tags for the tag filter
+      async function loadTags() {
+        try {
+          const response = await fetch('/api/tags');
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            allTags = data.data;
+            populateCombinedTagCheckboxes();
+          }
+        } catch (e) {
+          console.log('Error loading tags:', e);
+        }
+      }
+
+      // Populate the user filter with checkboxes
+      function populateUserFilter() {
+        const container = document.getElementById('userCheckboxes');
+        container.innerHTML = '';
+
+        // Add checkbox for each user
+        allUsers.forEach(user => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_${user.id}`;
+          checkbox.value = user.id;
+          checkbox.onchange = filterByUser;
+
+          const label = document.createElement('label');
+          label.htmlFor = `user_${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate the group filter with checkboxes
+      function populateGroupFilter() {
+        const container = document.getElementById('groupCheckboxes');
+        container.innerHTML = '';
+
+        // Add checkbox for each group
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = filterByGroup;
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_${group.id}`;
+          label.textContent = `${group.title} (${group.member_count} участников)`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate the tag filter with checkboxes
+      function populateTagFilter() {
+        const container = document.getElementById('tagCheckboxes');
+        container.innerHTML = '';
+
+        // Add checkbox for each tag
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = updateTagSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_${tag.id}`;
+
+          // Create tag color indicator
+          const tagColor = document.createElement('div');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color;
+
+          label.appendChild(tagColor);
+          label.appendChild(document.createTextNode(`${tag.name} (${tag.location_count} локаций)`));
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Toggle select all users
+      function toggleSelectAll() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateUserSelection();
+      }
+
+      // Toggle select all groups
+      function toggleSelectAllGroups() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllGroupsCheckbox.checked;
+        });
+
+        updateGroupSelection();
+      }
+
+      // Toggle select all tags
+      function toggleSelectAllTags() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllTagsCheckbox.checked;
+        });
+
+        updateTagSelection();
+      }
+
+      // Filter map by user
+      function filterByUser() {
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+
+        // Update selection counter
+        updateSelectionCounter(selectedUserIds.length);
+
+        // Update select all checkbox state
+        updateSelectAllState();
+
+        // Get other active filters
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
+        } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
+        }
+      }
+
+      // Filter map by group
+      function filterByGroup() {
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        // Update selection counter
+        updateGroupSelectionCounter(selectedGroupIds.length);
+
+        // Update select all checkbox state
+        updateSelectAllGroupsState();
+
+        // Get other active filters
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
+        } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
+        }
+      }
+
+      // Filter map by tag
+      function filterByTag() {
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const selectedTagIds = Array.from(tagCheckboxes).map(checkbox => checkbox.value);
+
+        // Update selection counter
+        updateTagSelectionCounter(selectedTagIds.length);
+
+        // Update select all checkbox state
+        updateSelectAllTagsState();
+
+        // Get other active filters
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const selectedUserIds = Array.from(userCheckboxes).map(checkbox => checkbox.value);
+
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const selectedGroupIds = Array.from(groupCheckboxes).map(checkbox => checkbox.value);
+
+        if (selectedUserIds.length === 0 && selectedGroupIds.length === 0 && selectedTagIds.length === 0) {
+          // No filters active, load all locations
+          console.log('No filters active, loading all locations');
+          loadMapData();
+        } else {
+          // Filters active, load filtered data
+          console.log('Filters active, loading filtered data:', { selectedUserIds, selectedGroupIds, selectedTagIds });
+          loadMapData(selectedUserIds, selectedGroupIds, selectedTagIds);
+        }
+      }
+
+      // Update select all checkbox state
+      function updateSelectAllState() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.indeterminate = false;
+          selectAllCheckbox.checked = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.indeterminate = false;
+          selectAllCheckbox.checked = true;
+        } else {
+          selectAllCheckbox.indeterminate = true;
+          selectAllCheckbox.checked = false;
+        }
+      }
+
+      // Update select all groups state
+      function updateSelectAllGroupsState() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllGroupsCheckbox.indeterminate = false;
+          selectAllGroupsCheckbox.checked = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllGroupsCheckbox.indeterminate = false;
+          selectAllGroupsCheckbox.checked = true;
+        } else {
+          selectAllGroupsCheckbox.indeterminate = true;
+          selectAllGroupsCheckbox.checked = false;
+        }
+      }
+
+      // Update select all tags state
+      function updateSelectAllTagsState() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllTagsCheckbox.indeterminate = false;
+          selectAllTagsCheckbox.checked = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllTagsCheckbox.indeterminate = false;
+          selectAllTagsCheckbox.checked = true;
+        } else {
+          selectAllTagsCheckbox.indeterminate = true;
+          selectAllTagsCheckbox.checked = false;
+        }
+      }
+
+      // Update the selection counter display
+      function updateSelectionCounter(count) {
+        const counter = document.getElementById('selectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 пользователей';
+        } else if (count === 1) {
+          counter.textContent = 'Выбран: 1 пользователь';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} пользователя`;
+        } else {
+          counter.textContent = `Выбрано: ${count} пользователей`;
+        }
+      }
+
+      // Update the group selection counter display
+      function updateGroupSelectionCounter(count) {
+        const counter = document.getElementById('groupSelectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 групп';
+        } else if (count === 1) {
+          counter.textContent = 'Выбрана: 1 группа';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} групп`;
+        } else {
+          counter.textContent = `Выбрано: ${count} групп`;
+        }
+      }
+
+      // Update the tag selection counter display
+      function updateTagSelectionCounter(count) {
+        const counter = document.getElementById('tagSelectionCounter');
+        if (count === 0) {
+          counter.textContent = 'Выбрано: 0 тегов';
+        } else if (count === 1) {
+          counter.textContent = 'Выбрана: 1 тег';
+        } else if (count < 5) {
+          counter.textContent = `Выбрано: ${count} тегов`;
+        } else {
+          counter.textContent = `Выбрано: ${count} тегов`;
+        }
+      }
+
+      // Clear filter and show all locations
+      function clearFilter() {
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+
+        // Clear all checkboxes
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+
+        updateSelectionCounter(0);
+        loadMapData();
+      }
+
+      // Clear group filter and show all locations
+      function clearGroupFilter() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+
+        // Clear all checkboxes
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllGroupsCheckbox.checked = false;
+        selectAllGroupsCheckbox.indeterminate = false;
+
+        updateGroupSelectionCounter(0);
+        loadMapData(); // This will now load all locations
+      }
+
+      // Clear tag filter and show all locations
+      function clearTagFilter() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+
+        // Clear all checkboxes
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        selectAllTagsCheckbox.checked = false;
+        selectAllTagsCheckbox.indeterminate = false;
+
+        updateTagSelectionCounter(0);
+        loadMapData(); // This will now load all locations
+      }
+
+      // Clear all markers from the map
+      function clearMarkers() {
+        console.log('Clearing markers. Current count:', currentMarkers.length);
+
+        // Remove all markers from the map
+        currentMarkers.forEach(marker => {
+          marker.remove();
+        });
+
+        currentMarkers = [];
+        console.log('Markers cleared. New count:', currentMarkers.length);
+      }
+
+      // Make functions globally available
+      window.filterByUser = filterByUser;
+      window.clearFilter = clearFilter;
+      window.updateSelectionCounter = updateSelectionCounter;
+      window.toggleSelectAll = toggleSelectAll;
+      window.filterByGroup = filterByGroup;
+      window.clearGroupFilter = clearGroupFilter;
+      window.updateGroupSelectionCounter = updateGroupSelectionCounter;
+      window.toggleSelectAllGroups = toggleSelectAllGroups;
+      window.toggleUserFilter = toggleUserFilter;
+      window.toggleGroupFilter = toggleGroupFilter;
+      window.switchToFilter = switchToFilter;
+      window.filterByTag = filterByTag;
+      window.clearTagFilter = clearTagFilter;
+      window.updateTagSelectionCounter = updateTagSelectionCounter;
+      window.toggleSelectAllTags = toggleSelectAllTags;
+
+      // Toggle user filter collapse/expand
+      function toggleUserFilter() {
+        const userFilter = document.getElementById('userFilter');
+        const userFilterToggle = document.getElementById('userFilterToggle');
+
+        if (userFilter.classList.contains('collapsed')) {
+          userFilter.classList.remove('collapsed');
+          userFilterToggle.textContent = '▼';
+        } else {
+          userFilter.classList.add('collapsed');
+          userFilterToggle.textContent = '▲';
+        }
+      }
+
+      // Toggle group filter collapse/expand
+      function toggleGroupFilter() {
+        const groupFilter = document.getElementById('groupFilter');
+        const groupFilterToggle = document.getElementById('groupFilterToggle');
+
+        if (groupFilter.classList.contains('collapsed')) {
+          groupFilter.classList.remove('collapsed');
+          groupFilterToggle.textContent = '▼';
+        } else {
+          groupFilter.classList.add('collapsed');
+          groupFilterToggle.textContent = '▲';
+        }
+      }
+
+      // Toggle tag filter collapse/expand
+      function toggleTagFilter() {
+        const tagFilter = document.getElementById('tagFilter');
+        const tagFilterToggle = document.getElementById('tagFilterToggle');
+
+        if (tagFilter.classList.contains('collapsed')) {
+          tagFilter.classList.remove('collapsed');
+          tagFilterToggle.textContent = '▼';
+        } else {
+          tagFilter.classList.add('collapsed');
+          tagFilterToggle.textContent = '▲';
+        }
+      }
+
+      // Switch between user, group and tag filters
+      function switchToFilter(filterType) {
+        const userFilter = document.getElementById('userFilter');
+        const groupFilter = document.getElementById('groupFilter');
+        const tagFilter = document.getElementById('tagFilter');
+
+        // Get all buttons in the filter switcher
+        const filterSwitcher = document.getElementById('filterSwitcher');
+        const buttons = filterSwitcher.querySelectorAll('button');
+
+        // Hide all filters first
+        if (userFilter) userFilter.style.display = 'none';
+        if (groupFilter) groupFilter.style.display = 'none';
+        if (tagFilter) tagFilter.style.display = 'none';
+
+        // Remove active class from all buttons
+        buttons.forEach(btn => btn.classList.remove('active'));
+
+        // Show the selected filter and activate the corresponding button
+        if (filterType === 'users') {
+          if (userFilter) userFilter.style.display = 'block';
+          buttons[0].classList.add('active'); // First button (Пользователи)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Пользователи';
+          }
+        } else if (filterType === 'groups') {
+          if (groupFilter) groupFilter.style.display = 'block';
+          buttons[1].classList.add('active'); // Second button (Группы)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Группы';
+          }
+        } else if (filterType === 'tags') {
+          if (tagFilter) tagFilter.style.display = 'block';
+          buttons[2].classList.add('active'); // Third button (Теги)
+
+          // Update mobile indicator
+          const mobileIndicator = document.getElementById('mobileFilterIndicator');
+          if (mobileIndicator) {
+            mobileIndicator.textContent = 'Теги';
+          }
+        }
+
+        // Update map margins based on visible filters
+        updateMapMargins();
+      }
+
+      // Auto-collapse filters on mobile devices
+      function checkMobileAndCollapse() {
+        if (window.innerWidth <= 768) {
+          // Auto-collapse filters on mobile for better UX
+          const userFilter = document.getElementById('userFilter');
+          const groupFilter = document.getElementById('groupFilter');
+          const tagFilter = document.getElementById('tagFilter');
+
+          if (userFilter && !userFilter.classList.contains('collapsed')) {
+            userFilter.classList.add('collapsed');
+            const toggle = userFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
+          }
+
+          if (groupFilter && !groupFilter.classList.contains('collapsed')) {
+            groupFilter.classList.add('collapsed');
+            const toggle = groupFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
+          }
+
+          if (tagFilter && !tagFilter.classList.contains('collapsed')) {
+            tagFilter.classList.add('collapsed');
+            const toggle = tagFilter.querySelector('.collapse-toggle');
+            if (toggle) toggle.textContent = '▲';
+          }
+        }
+
+        // Update map margins after collapsing
+        updateMapMargins();
+      }
+
+      // Геолокация пользователя для MapLibre GL
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const { latitude, longitude } = position.coords;
+
+            // Create location marker
+            const locationMarker = new maplibregl.Marker({
+              color: '#3388ff',
+              scale: 0.8
+            })
+            .setLngLat([longitude, latitude])
+            .setPopup(new maplibregl.Popup().setHTML('Вы здесь'))
+            .addTo(map);
+
+            // Open popup
+            locationMarker.getPopup().addTo(map);
+
+            // Set view to user location
+            map.setCenter([longitude, latitude]);
+            map.setZoom(15);
+          },
+          (error) => {
+            showNotification('Не удалось определить ваше местоположение', true);
+            console.error('Geolocation error:', error);
+          }
+        );
+      }
+
+      // При загрузке
+      document.addEventListener('DOMContentLoaded', async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const telegramId = urlParams.get('uid');
+        const newTrainingStage = urlParams.get('nts');
+
+        if (telegramId && newTrainingStage) {
+          await updateTrainingStage(telegramId, newTrainingStage);
+        }
+
+        await loadUsers(); // Load users for the filter dropdown
+        await loadGroups(); // Load groups for the group filter
+        await loadTags(); // Load tags for the tag filter
+        await loadMapData();
+
+        // Initialize combined filters in side panel
+        populateCombinedUserCheckboxes();
+        populateCombinedGroupCheckboxes();
+        populateCombinedTagCheckboxes();
+
+        // Update map margins
+        updateMapMargins();
+
+        // Check mobile and auto-collapse filters if needed
+        checkMobileAndCollapse();
+        updateMobileLayout(); // Initial call for correct layout on load
+        addMobileTouchSupport(); // Add touch support on load
+        addMobileCSSClasses(); // Add mobile-specific CSS on load
+
+        // Initialize mobile touch support for side panel
+        addMobileTouchSupport();
+
+        //addTestPoint([55.751244, 37.618423], 'test_user1', 'https://i.pravatar.cc/80?img=5', 'Первая тестовая точка (с аватаркой).');
+        //addTestPoint([55.760000, 37.620000], 'test_user2', null, 'Вторая тестовая точка (без аватарки, с твоим дефолтным пином).');
+
+        // Show demo popup for testing without server
+        // setTimeout(() => {
+        //   showDemoPopup();
+        // }, 2000);
+      });
+
+      // Handle window resize for responsive behavior
+      window.addEventListener('resize', () => {
+        checkMobileAndCollapse();
+        updateMobileLayout();
+      });
+
+      // Update mobile layout based on screen size and orientation
+      function updateMobileLayout() {
+        const isMobile = window.innerWidth <= 768;
+        const isLandscape = window.innerWidth > window.innerHeight;
+
+        if (isMobile) {
+          // Optimize for mobile
+          document.body.classList.add('mobile-view');
+
+          if (isLandscape) {
+            document.body.classList.add('mobile-landscape');
+          } else {
+            document.body.classList.remove('mobile-landscape');
+          }
+
+          // Adjust map height for mobile
+          const map = document.getElementById('map');
+          if (map) {
+            if (isLandscape) {
+              map.style.height = '45vh';
+            } else {
+              map.style.height = '60vh';
+            }
+          }
+        } else {
+          document.body.classList.remove('mobile-view', 'mobile-landscape');
+        }
+      }
+
+      // Add touch-friendly interactions for mobile
+      function addMobileTouchSupport() {
+        if ('ontouchstart' in window) {
+          // Add touch feedback for checkboxes
+          const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+          checkboxes.forEach(checkbox => {
+            checkbox.addEventListener('touchstart', function() {
+              this.style.transform = 'scale(1.1)';
+            });
+
+            checkbox.addEventListener('touchend', function() {
+              this.style.transform = 'scale(1)';
+            });
+          });
+
+          // Add touch feedback for buttons
+          const buttons = document.querySelectorAll('button');
+          buttons.forEach(button => {
+            button.addEventListener('touchstart', function() {
+              this.style.opacity = '0.7';
+            });
+
+            button.addEventListener('touchend', function() {
+              this.style.opacity = '1';
+            });
+          });
+
+          // Add swipe gestures for filter switching (optional)
+          let startX = 0;
+          let startY = 0;
+
+          document.addEventListener('touchstart', function(e) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+          });
+
+          document.addEventListener('touchend', function(e) {
+            const endX = e.changedTouches[0].clientX;
+            const endY = e.changedTouches[0].clientX;
+            const diffX = startX - endX;
+            const diffY = startY - endY;
+
+            // Horizontal swipe for filter switching
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+              const currentFilter = getCurrentActiveFilter();
+              if (diffX > 0) {
+                // Swipe left - next filter
+                switchToNextFilter(currentFilter);
+              } else {
+                // Swipe right - previous filter
+                switchToPreviousFilter(currentFilter);
+              }
+            }
+          });
+        }
+      }
+
+      // Get current active filter
+      function getCurrentActiveFilter() {
+        if (document.getElementById('userFilter').style.display !== 'none') return 'user';
+        if (document.getElementById('groupFilter').style.display !== 'none') return 'group';
+        if (document.getElementById('tagFilter').style.display !== 'none') return 'tag';
+        return 'user';
+      }
+
+      // Switch to next filter
+      function switchToNextFilter(currentFilter) {
+        const filters = ['user', 'group', 'tag'];
+        const currentIndex = filters.indexOf(currentFilter);
+        const nextIndex = (currentIndex + 1) % filters.length;
+        switchToFilter(filters[nextIndex]);
+      }
+
+      // Switch to previous filter
+      function switchToPreviousFilter(currentFilter) {
+        const filters = ['user', 'group', 'tag'];
+        const currentIndex = filters.indexOf(currentFilter);
+        const prevIndex = (currentIndex - 1 + filters.length) % filters.length;
+        switchToFilter(filters[prevIndex]);
+      }
+
+      // Add mobile-specific CSS classes
+      function addMobileCSSClasses() {
+        const style = document.createElement('style');
+        style.textContent = `
+          .mobile-view .filter-switcher {
+            position: sticky;
+            top: 0;
+            z-index: 1002;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #ddd;
+          }
+
+          .mobile-view .user-filter,
+          .mobile-view .group-filter,
+          .mobile-view .tag-filter {
+            margin-top: 5px;
+          }
+
+          .mobile-view .checkbox-list {
+            max-height: 60vh;
+          }
+
+          .mobile-landscape .checkbox-list {
+            max-height: 40vh;
+          }
+
+          .mobile-view .filter-header {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            margin-bottom: 8px;
+          }
+
+          .mobile-view .clear-filter {
+            margin-top: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+          }
+
+          .mobile-view .selection-counter {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 8px;
+            border-radius: 6px;
+            margin: 8px 0;
+          }
+
+          /* Mobile scrollbar styling */
+          .mobile-view .checkbox-list::-webkit-scrollbar {
+            width: 6px;
+          }
+
+          .mobile-view .checkbox-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+          }
+
+          .mobile-view .checkbox-list::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+          }
+
+          .mobile-view .checkbox-list::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      function addTestPoint(coords, username, imgUrl, description) {
+        let marker;
+        const [latitude, longitude] = coords;
+
+        if (imgUrl) {
+          // с аватаркой
+          marker = new maplibregl.Marker({
+            element: createMarkerElement(imgUrl),
+            anchor: 'bottom'
+          })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+        } else {
+          // без аватарки — используем дефолтный пин
+          marker = new maplibregl.Marker({
+            color: '#3388ff',
+            scale: 0.8
+          })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+        }
+
+        const popupAvatar = imgUrl || 'https://cdn-icons-png.flaticon.com/512/219/219986.png';
+        const popup = new maplibregl.Popup({
+          offset: 25,
+          closeButton: true,
+          closeOnClick: false
+        }).setHTML(`
+            <div class="popup-header">
+                <img class="popup-avatar" src="${popupAvatar}" alt="avatar" />
+                <div>
+                    <div class="popup-username">
+                        <a href="https://t.me/${username}" target="_blank" class="popup-link">
+                            ${username}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="popup-description">
+                ${description}
+            </div>
+       `);
+
+        marker.setPopup(popup);
+      }
+
+      // Update map margins - no longer needed with side panel
+      function updateMapMargins() {
+        // Map margins are no longer needed since filters are in side panel
+        const map = document.getElementById('map');
+        if (map) {
+          map.style.marginTop = '10px';
+        }
+      }
+
+      // Switch filter type in unified interface
+      function switchFilterType(filterType) {
+        const filterContent = document.getElementById('filterContent');
+
+        // Update active button
+        const buttons = document.querySelectorAll('.filter-type-btn');
+        buttons.forEach(btn => btn.classList.remove('active'));
+
+        const activeButton = document.querySelector(`.filter-type-btn[onclick*="${filterType}"]`);
+        if (activeButton) {
+          activeButton.classList.add('active');
+        }
+
+        // Clear current content
+        filterContent.innerHTML = '';
+
+        // No longer needed - we have static HTML
+      }
+
+
+
+
+
+
+
+
+      // Populate combined user checkboxes
+      function populateCombinedUserCheckboxes() {
+        const container = document.getElementById('userCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allUsers.forEach(user => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_combined_${user.id}`;
+          checkbox.value = user.id;
+          checkbox.onchange = updateCombinedUserSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `user_combined_${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate combined group checkboxes
+      function populateCombinedGroupCheckboxes() {
+        const container = document.getElementById('groupCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_combined_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = updateCombinedGroupSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_combined_${group.id}`;
+          label.textContent = `${group.title} (${group.member_count} участников)`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Populate combined tag checkboxes
+      function populateCombinedTagCheckboxes() {
+        const container = document.getElementById('tagCheckboxesCombined');
+        if (!container) return;
+
+        container.innerHTML = '';
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_combined_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = updateCombinedTagSelection;
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_combined_${tag.id}`;
+
+          // Create tag color indicator
+          const tagColor = document.createElement('div');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color;
+
+          label.appendChild(tagColor);
+          label.appendChild(document.createTextNode(`${tag.name} (${tag.location_count} локаций)`));
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+      }
+
+      // Update combined user selection
+      function updateCombinedUserSelection() {
+        const checkboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('userSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} пользователей`;
+        }
+        updateCombinedSelectAllUsersState();
+
+        // Auto-update map when user selection changes
+        const selectedUsers = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined user selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined group selection
+      function updateCombinedGroupSelection() {
+        const checkboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('groupSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} групп`;
+        }
+        updateCombinedSelectAllGroupsState();
+
+        // Auto-update map when group selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined group selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined tag selection
+      function updateCombinedTagSelection() {
+        const checkboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked');
+        const counter = document.getElementById('tagSelectionCounterCombined');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} тегов`;
+        }
+        updateCombinedSelectAllTagsState();
+
+        // Auto-update map when tag selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(checkboxes).map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after combined tag selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update combined select all users state
+      function updateCombinedSelectAllUsersState() {
+        const selectAllCheckbox = document.getElementById('selectAllUsersCombined');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update combined select all groups state
+      function updateCombinedSelectAllGroupsState() {
+        const selectAllCheckbox = document.getElementById('selectAllGroupsCombined');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update combined select all tags state
+      function updateCombinedSelectAllTagsState() {
+        const selectAllCheckbox = document.getElementById('selectAllTagsCombined');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Clear all filters
+      function clearAllFilters() {
+        // Clear user checkboxes
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Clear group checkboxes
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Clear tag checkboxes
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+
+        // Update counters and states
+        updateCombinedUserSelection();
+        updateCombinedGroupSelection();
+        updateCombinedTagSelection();
+
+        // Load all locations after clearing filters
+        console.log('All filters cleared, loading all locations');
+        showNotification('Все фильтры очищены, загружаю все локации', false);
+        loadMapData();
+      }
+
+      // Apply combined filter
+      function applyCombinedFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Applying combined filter with:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Populate user filter content
+      function populateUserFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите пользователей для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllUsers" onchange="toggleSelectAllUsers()">
+            <label for="selectAllUsers">Выбрать всех пользователей</label>
+          </div>
+
+          <div class="checkbox-list" id="userCheckboxes">
+            <!-- User checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="userSelectionCounter">Выбрано: 0 пользователей</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter users" onclick="clearUserFilter()">Очистить</button>
+          </div>
+        `;
+
+        // Populate user checkboxes
+        populateUserCheckboxes();
+      }
+
+      // Populate group filter content
+      function populateGroupFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите группы для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllGroups" onchange="toggleSelectAllGroups()">
+            <label for="selectAllGroups">Выбрать все группы</label>
+          </div>
+
+          <div class="checkbox-list" id="groupCheckboxes">
+            <!-- Group checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="groupSelectionCounter">Выбрано: 0 групп</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter groups" onclick="clearGroupFilter()">Очистить</button>
+          </div>
+        `;
+
+        // Populate group checkboxes
+        populateGroupCheckboxes();
+      }
+
+      // Populate tag filter content
+      function populateTagFilterContent(container) {
+        container.innerHTML = `
+          <div class="filter-instructions">Выберите теги для фильтрации локаций</div>
+
+          <div class="select-all-container">
+            <input type="checkbox" id="selectAllTags" onchange="toggleSelectAllTags()">
+            <label for="selectAllTags">Выбрать все теги</label>
+          </div>
+
+          <div class="checkbox-list" id="tagCheckboxes">
+            <!-- Tag checkboxes will be populated here -->
+          </div>
+
+          <div class="selection-counter" id="tagSelectionCounter">Выбрано: 0 тегов</div>
+
+          <div class="filter-actions">
+            <button class="clear-filter tags" onclick="clearTagFilter()">Очистить</button>
+            <button class="apply-filter" onclick="applyTagFilter()">Применить</button>
+          </div>
+        `;
+
+        // Populate tag checkboxes
+        populateTagCheckboxes();
+      }
+
+      // Populate user checkboxes in unified interface
+      function populateUserCheckboxes() {
+        const container = document.getElementById('userCheckboxes');
+        if (!container || !allUsers) return;
+
+        container.innerHTML = '';
+
+        allUsers.forEach(user => {
+          console.log('Creating checkbox for user:', user);
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `user_${user.id}`;
+          checkbox.value = user.id;
+          checkbox.onchange = () => updateUserSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `user_${user.id}`;
+          label.textContent = user.username || user.first_name || `User ${user.id}`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateUserSelection();
+      }
+
+      // Populate group checkboxes in unified interface
+      function populateGroupCheckboxes() {
+        const container = document.getElementById('groupCheckboxes');
+        if (!container || !allGroups) return;
+
+        container.innerHTML = '';
+
+        allGroups.forEach(group => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `group_${group.id}`;
+          checkbox.value = group.id;
+          checkbox.onchange = () => updateGroupSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `group_${group.id}`;
+          label.textContent = `${group.title} (${group.member_count || 0} участников)`;
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateGroupSelection();
+      }
+
+      // Populate tag checkboxes in unified interface
+      function populateTagCheckboxes() {
+        const container = document.getElementById('tagCheckboxes');
+        if (!container || !allTags) return;
+
+        container.innerHTML = '';
+
+        allTags.forEach(tag => {
+          const checkboxItem = document.createElement('div');
+          checkboxItem.className = 'checkbox-item';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.id = `tag_${tag.id}`;
+          checkbox.value = tag.id;
+          checkbox.onchange = () => updateTagSelection();
+
+          const label = document.createElement('label');
+          label.htmlFor = `tag_${tag.id}`;
+
+          const tagColor = document.createElement('span');
+          tagColor.className = 'tag-color';
+          tagColor.style.backgroundColor = tag.color || '#666666';
+
+          const tagName = document.createElement('span');
+          tagName.textContent = `${tag.name} (${tag.location_count || 0} локаций)`;
+
+          label.appendChild(tagColor);
+          label.appendChild(tagName);
+
+          checkboxItem.appendChild(checkbox);
+          checkboxItem.appendChild(label);
+          container.appendChild(checkboxItem);
+        });
+
+        updateTagSelection();
+      }
+
+      // Update user selection counter
+      function updateUserSelection() {
+        const checkboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('userSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} пользователей`;
+        }
+        updateSelectAllUsersState();
+
+        // Auto-update map when user selection changes
+        const selectedUsers = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after user selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update group selection counter
+      function updateGroupSelection() {
+        const checkboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('groupSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} групп`;
+        }
+        updateSelectAllGroupsState();
+
+        // Auto-update map when group selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(checkboxes).map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after group selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Update tag selection counter
+      function updateTagSelection() {
+        const checkboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked');
+        const counter = document.getElementById('tagSelectionCounter');
+        if (counter) {
+          counter.textContent = `Выбрано: ${checkboxes.length} тегов`;
+        }
+        updateSelectAllTagsState();
+
+        // Auto-update map when tag selection changes
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(checkboxes).map(checkbox => checkbox.value);
+
+        console.log('Auto-updating map after tag selection change:', { selectedUsers, selectedGroups, selectedTags });
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Toggle select all users
+      function toggleSelectAllUsers() {
+        const selectAllCheckbox = document.getElementById('selectAllUsersCombined');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateCombinedUserSelection();
+      }
+
+      // Toggle select all groups
+      function toggleSelectAllGroups() {
+        const selectAllCheckbox = document.getElementById('selectAllGroupsCombined');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateCombinedGroupSelection();
+      }
+
+      // Toggle select all tags
+      function toggleSelectAllTags() {
+        const selectAllCheckbox = document.getElementById('selectAllTagsCombined');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = selectAllCheckbox.checked;
+        });
+
+        updateCombinedTagSelection();
+      }
+
+      // Update select all users state
+      function updateSelectAllUsersState() {
+        const selectAllCheckbox = document.getElementById('selectAllUsers');
+        const userCheckboxes = document.querySelectorAll('#userCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = false;
+        } else if (checkedCount === userCheckboxes.length) {
+          selectAllCheckbox.checked = true;
+          selectAllCheckbox.indeterminate = false;
+        } else {
+          selectAllCheckbox.checked = false;
+          selectAllCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update select all groups state
+      function updateSelectAllGroupsState() {
+        const selectAllGroupsCheckbox = document.getElementById('selectAllGroups');
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllGroupsCheckbox.checked = false;
+          selectAllGroupsCheckbox.indeterminate = false;
+        } else if (checkedCount === groupCheckboxes.length) {
+          selectAllGroupsCheckbox.checked = true;
+          selectAllGroupsCheckbox.indeterminate = false;
+        } else {
+          selectAllGroupsCheckbox.checked = false;
+          selectAllGroupsCheckbox.indeterminate = true;
+        }
+      }
+
+      // Update select all tags state
+      function updateSelectAllTagsState() {
+        const selectAllTagsCheckbox = document.getElementById('selectAllTags');
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]');
+        const checkedCount = document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked').length;
+
+        if (checkedCount === 0) {
+          selectAllTagsCheckbox.checked = false;
+          selectAllTagsCheckbox.indeterminate = false;
+        } else if (checkedCount === tagCheckboxes.length) {
+          selectAllTagsCheckbox.checked = true;
+          selectAllTagsCheckbox.indeterminate = false;
+        } else {
+          selectAllTagsCheckbox.checked = false;
+          selectAllTagsCheckbox.indeterminate = true;
+        }
+      }
+
+      // Clear user filter
+      function clearUserFilter() {
+        const userCheckboxes = document.querySelectorAll('#userCheckboxesCombined input[type="checkbox"]');
+        userCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateCombinedUserSelection();
+
+        // Show notification
+        showNotification('Фильтр по пользователям очищен', false);
+      }
+
+      // Clear group filter
+      function clearGroupFilter() {
+        const groupCheckboxes = document.querySelectorAll('#groupCheckboxesCombined input[type="checkbox"]');
+        groupCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateCombinedGroupSelection();
+
+        // Show notification
+        showNotification('Фильтр по группам очищен', false);
+      }
+
+      // Clear tag filter
+      function clearTagFilter() {
+        const tagCheckboxes = document.querySelectorAll('#tagCheckboxesCombined input[type="checkbox"]');
+        tagCheckboxes.forEach(checkbox => {
+          checkbox.checked = false;
+        });
+        updateCombinedTagSelection();
+
+        // Show notification
+        showNotification('Фильтр по тегам очищен', false);
+      }
+
+      // Apply user filter
+      function applyUserFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Selected users:', selectedUsers);
+        console.log('User checkboxes:', document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'));
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
+
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Apply group filter
+      function applyGroupFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
+
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Apply tag filter
+      function applyTagFilter() {
+        const selectedUsers = Array.from(document.querySelectorAll('#userCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedGroups = Array.from(document.querySelectorAll('#groupCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+        const selectedTags = Array.from(document.querySelectorAll('#tagCheckboxes input[type="checkbox"]:checked'))
+          .map(checkbox => checkbox.value);
+
+        console.log('Applying unified filter with:', { selectedUsers, selectedGroups, selectedTags });
+
+        loadMapData(selectedUsers, selectedGroups, selectedTags);
+      }
+
+      // Toggle side panel
+      function toggleSidePanel() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+        const body = document.body;
+
+        if (sidePanel.classList.contains('open')) {
+          sidePanel.classList.remove('open');
+          overlay.classList.remove('active');
+          body.style.overflow = 'auto';
+        } else {
+          sidePanel.classList.add('open');
+          overlay.classList.add('active');
+          body.style.overflow = 'hidden';
+        }
+      }
+
+      // Close side panel
+      function closeSidePanel() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+        const body = document.body;
+
+        sidePanel.classList.remove('open');
+        overlay.classList.remove('active');
+        body.style.overflow = 'auto';
+      }
+
+      // Add touch/swipe support for mobile
+      function addMobileTouchSupport() {
+        const sidePanel = document.getElementById('sidePanel');
+        const overlay = document.getElementById('sidePanelOverlay');
+
+        if (!sidePanel || !overlay) return;
+
+        let startX = 0;
+        let startY = 0;
+        let currentX = 0;
+        let isDragging = false;
+
+        // Touch start
+        sidePanel.addEventListener('touchstart', function(e) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          isDragging = false;
+        }, { passive: true });
+
+        // Touch move
+        sidePanel.addEventListener('touchmove', function(e) {
+          if (!isDragging) {
+            currentX = e.touches[0].clientX;
+            const deltaX = startX - currentX;
+            const deltaY = Math.abs(startY - e.touches[0].clientY);
+
+            // Only start dragging if horizontal movement is significant
+            if (Math.abs(deltaX) > 10 && deltaY < 50) {
+              isDragging = true;
+            }
+          }
+
+          if (isDragging) {
+            e.preventDefault();
+            const deltaX = startX - e.touches[0].clientX;
+
+            // Limit the drag to prevent over-dragging
+            if (deltaX > 0) {
+              sidePanel.style.transform = `translateX(${Math.min(deltaX, 100)}px)`;
+            }
+          }
+        }, { passive: false });
+
+        // Touch end
+        sidePanel.addEventListener('touchend', function(e) {
+          if (isDragging) {
+            const deltaX = startX - currentX;
+
+            // If dragged more than 100px, close the panel
+            if (deltaX > 100) {
+              closeSidePanel();
+            } else {
+              // Reset position
+              sidePanel.style.transform = '';
+            }
+
+            isDragging = false;
+          }
+        }, { passive: true });
+
+        // Add escape key support
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape' && sidePanel.classList.contains('open')) {
+            closeSidePanel();
+          }
+        });
+
+        // Add click outside to close
+        overlay.addEventListener('click', closeSidePanel);
+      }
+
+      // Toggle unified filter collapse/expand
+      function toggleUnifiedFilter() {
+        const unifiedFilter = document.getElementById('unifiedFilter');
+        const unifiedFilterToggle = document.getElementById('unifiedFilterToggle');
+
+        if (unifiedFilter.classList.contains('collapsed')) {
+          unifiedFilter.classList.remove('collapsed');
+          unifiedFilterToggle.textContent = '▼';
+        } else {
+          unifiedFilter.classList.add('collapsed');
+          unifiedFilterToggle.textContent = '▲';
+        }
+      }
+
+              // Demo popup function for testing without server
+        function showDemoPopup() {
+          if (!map) return;
+
+          // Create demo marker at Moscow center
+          const demoLocation = [37.6176, 55.7558]; // [lng, lat] for MapLibre GL
+          // Create demo marker element
+          const demoMarkerEl = document.createElement('div');
+          demoMarkerEl.style.backgroundColor = '#ff6b6b';
+          demoMarkerEl.style.width = '20px';
+          demoMarkerEl.style.height = '20px';
+          demoMarkerEl.style.borderRadius = '50%';
+          demoMarkerEl.style.border = '3px solid white';
+          demoMarkerEl.style.boxShadow = '0 2px 8px rgba(0,0,0,0.3)';
+
+          const demoMarker = new maplibregl.Marker({
+            element: demoMarkerEl
+          })
+          .setLngLat(demoLocation)
+          .addTo(map);
+
+          // Create demo popup content with groups and tags
+          const demoPopup = new maplibregl.Popup({
+            offset: 25,
+            closeButton: true,
+            closeOnClick: false
+          }).setHTML(`
+            <div class="popup-header">
+              <img class="popup-avatar" src="https://i.pravatar.cc/80?img=32" alt="demo avatar" />
+              <div class="popup-username">
+                <a href="https://t.me/demo_user" target="_blank" class="popup-link">
+                  demo_user
+                </a>
+              </div>
+            </div>
+            <div class="popup-description">
+              🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым легким стилем!
+            </div>
+            <div class="popup-groups collapsed">
+              <span class="popup-groups-label" onclick="toggleSection(this.parentElement, 'groups')">
+                Группы <span class="collapse-icon collapsed">▶</span>
+              </span>
+              <span class="popup-group">Москва</span>
+              <span class="popup-group">Путешественники</span>
+              <span class="popup-group">Фотографы</span>
+              <span class="popup-group">Локальные</span>
+            </div>
+            <div class="popup-tags collapsed">
+              <span class="popup-tags-label" onclick="toggleSection(this.parentElement, 'tags')">
+                Теги <span class="collapse-icon collapsed">▶</span>
+              </span>
+              <span class="popup-tag">Красивый вид</span>
+              <span class="popup-tag">История</span>
+              <span class="popup-tag">Архитектура</span>
+              <span class="popup-tag">Музей</span>
+            </div>
+          `);
+
+          demoMarker.setPopup(demoPopup);
+          demoMarker.getPopup().addTo(map);
+
+          // Center map on demo location
+          map.setCenter(demoLocation);
+          map.setZoom(13);
+
+          console.log('Demo popup created! Check the red marker in Moscow center.');
+        }
+
+        // Function to toggle section collapse/expand
+        function toggleSection(sectionElement, sectionType) {
+          const isCollapsed = sectionElement.classList.contains('collapsed');
+          const icon = sectionElement.querySelector('.collapse-icon');
+
+          if (isCollapsed) {
+            // Expand section
+            sectionElement.classList.remove('collapsed');
+            sectionElement.classList.add('expanded');
+            icon.classList.remove('collapsed');
+            icon.classList.add('expanded');
+            icon.textContent = '▼';
+          } else {
+            // Collapse section
+            sectionElement.classList.remove('expanded');
+            sectionElement.classList.add('collapsed');
+            icon.classList.remove('expanded');
+            icon.classList.add('collapsed');
+            icon.textContent = '▶';
+          }
+        }
+</script>
+</body>
+</html>

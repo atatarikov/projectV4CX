@@ -13,3 +13,12 @@
 	encode gzip
 	reverse_proxy app:5000
 }
+
+{$DOMAIN}/maplibre {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	encode gzip
+	reverse_proxy app_maplibre:5001
+}

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Демо карточки групп и тегов</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .demo-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .demo-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* Light Menu Style Groups and Tags */
+        .popup-groups, .popup-tags {
+            margin-top: 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            align-items: start;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .popup-groups.collapsed, .popup-tags.collapsed {
+            max-height: 40px; /* Оставляем место для лейбла */
+            margin-top: 8px;
+        }
+
+        .popup-groups.collapsed .popup-group,
+        .popup-tags.collapsed .popup-tag {
+            opacity: 0;
+            max-height: 0;
+            overflow: hidden;
+        }
+
+        .popup-groups.expanded, .popup-tags.expanded {
+            max-height: 200px;
+            opacity: 1;
+        }
+
+        .popup-groups-label, .popup-tags-label {
+            grid-column: 1 / -1;
+            font-weight: 500;
+            color: #6b7280;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .popup-groups-label:hover, .popup-tags-label:hover {
+            color: #374151;
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin: -4px -8px 4px -8px;
+        }
+
+        .collapse-icon {
+            font-size: 12px;
+            transition: transform 0.3s ease;
+            color: #9ca3af;
+        }
+
+        .collapse-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .collapse-icon.expanded {
+            transform: rotate(0deg);
+        }
+
+        .popup-group {
+            background: #dcfce7;
+            color: #166534;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #86efac;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-group:hover {
+            background: #bbf7d0;
+            border-color: #4ade80;
+            transform: translateY(-1px);
+        }
+
+        .popup-tag {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.75em;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid #93c5fd;
+            transition: all 0.2s ease;
+            min-height: 28px;
+            word-break: break-word;
+        }
+
+        .popup-tag:hover {
+            background: #bfdbfe;
+            border-color: #60a5fa;
+            transform: translateY(-1px);
+        }
+
+        /* Dark theme support */
+        .dark-theme .popup-groups-label,
+        .dark-theme .popup-tags-label {
+            color: #9ca3af;
+            border-bottom-color: #4b5563;
+        }
+
+        .dark-theme .popup-group {
+            background: #065f46;
+            color: #a7f3d0;
+            border-color: #10b981;
+        }
+
+        .dark-theme .popup-group:hover {
+            background: #047857;
+            border-color: #34d399;
+        }
+
+        .dark-theme .popup-tag {
+            background: #1e3a8a;
+            color: #93c5fd;
+            border-color: #3b82f6;
+        }
+
+        .dark-theme .popup-tag:hover {
+            background: #1e40af;
+            border-color: #60a5fa;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .dark-theme {
+            background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+        }
+
+        .dark-theme .demo-container {
+            background: #1a202c;
+            color: white;
+        }
+
+        .dark-theme .demo-title {
+            color: white;
+        }
+
+        .popup-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .popup-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .popup-username {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .dark-theme .popup-username {
+            color: white;
+        }
+
+        .popup-description {
+            color: #4a5568;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .dark-theme .popup-description {
+            color: #e2e8f0;
+        }
+
+        .popup-link {
+            color: #3182ce;
+            text-decoration: none;
+        }
+
+        .dark-theme .popup-link {
+            color: #63b3ed;
+        }
+
+        .popup-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙 Тёмная тема</button>
+
+    <div class="demo-container">
+        <h1 class="demo-title">🎯 Демо карточки</h1>
+
+        <div class="popup-header">
+            <img class="popup-avatar" src="https://i.pravatar.cc/80?img=32" alt="demo avatar" />
+            <div class="popup-username">
+                <a href="https://t.me/demo_user" target="_blank" class="popup-link">
+                    demo_user
+                </a>
+            </div>
+        </div>
+
+        <div class="popup-description">
+            🎯 Демо-локация для тестирования дизайна групп и тегов. Здесь вы можете увидеть, как будут выглядеть карточки с новым стилем!
+        </div>
+
+                        <div class="popup-groups collapsed">
+            <span class="popup-groups-label" onclick="toggleSection(this.parentElement, 'groups')">
+                Группы <span class="collapse-icon collapsed">▶</span>
+            </span>
+            <span class="popup-group">Москва</span>
+            <span class="popup-group">Путешественники</span>
+            <span class="popup-group">Фотографы</span>
+            <span class="popup-group">Локальные</span>
+        </div>
+
+        <div class="popup-tags collapsed">
+            <span class="popup-tags-label" onclick="toggleSection(this.parentElement, 'tags')">
+                Теги <span class="collapse-icon collapsed">▶</span>
+            </span>
+            <span class="popup-tag">Красивый вид</span>
+            <span class="popup-tag">История</span>
+            <span class="popup-tag">Архитектура</span>
+            <span class="popup-tag">Музей</span>
+        </div>
+    </div>
+
+    <script>
+                function toggleTheme() {
+            const body = document.body;
+            const button = document.querySelector('.theme-toggle');
+
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                button.textContent = '🌙 Тёмная тема';
+            } else {
+                body.classList.add('dark-theme');
+                button.textContent = '☀️ Светлая тема';
+            }
+        }
+
+        // Function to toggle section collapse/expand
+        function toggleSection(sectionElement, sectionType) {
+            const isCollapsed = sectionElement.classList.contains('collapsed');
+            const icon = sectionElement.querySelector('.collapse-icon');
+
+            if (isCollapsed) {
+                // Expand section
+                sectionElement.classList.remove('collapsed');
+                sectionElement.classList.add('expanded');
+                icon.classList.remove('collapsed');
+                icon.classList.add('expanded');
+                icon.textContent = '▼';
+            } else {
+                // Collapse section
+                sectionElement.classList.remove('expanded');
+                sectionElement.classList.add('collapsed');
+                icon.classList.remove('expanded');
+                icon.classList.add('collapsed');
+                icon.textContent = '▶';
+            }
+        }
+    </script>
+</body>
+</html>
