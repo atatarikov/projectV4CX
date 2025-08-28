@@ -5,12 +5,18 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, User, WebA
 from config import MAP_URL, FINAL_STAGE_TRAINING
 
 
-def add_comm_main_menu(txt: str):
+MAIN_MENU = "/main - Главное меню"
+
+
+def add_comm_main_menu(txt: str, with_button=True):
     """Add main menu button to text"""
-    markup = InlineKeyboardMarkup(row_width=1)
-    markup.add(InlineKeyboardButton(
-        "🏠 Главное меню", callback_data="main_menu"))
-    return txt, markup
+    if with_button:
+        markup = InlineKeyboardMarkup(row_width=1)
+        markup.add(InlineKeyboardButton(
+            "🏠 Главное меню", callback_data="main_menu"))
+        return txt + "\n" + MAIN_MENU, markup
+    else:
+        return txt + "\n" + MAIN_MENU
 
 
 def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):

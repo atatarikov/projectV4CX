@@ -74,7 +74,7 @@ def handle_api_error(
         f"API error occurred. Chat ID: {chat_id}, Message ID: {message_id}, Text: {text}")
     error_msg = "⚠️ Что-то пошло не так. Попробуйте позже."
     full_msg = f"{text}\n{error_msg}" if text else error_msg
-    text, markup = add_comm_main_menu(full_msg)
+    text, markup = add_comm_main_menu(full_msg, with_button=True)
     if message_id:
         try:
             bot.edit_message_text(

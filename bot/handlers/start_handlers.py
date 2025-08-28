@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 def register_handlers(bot: TeleBot):
 
-    @bot.message_handler(commands=["start"])
+    @bot.message_handler(commands=["start", "main"])
     def handle_start(message: Message):
         user_tg = message.from_user
         # storage = UserStorage(bot, user_tg.id, message.chat.id)
@@ -73,7 +73,7 @@ def register_handlers(bot: TeleBot):
         data = response["data"]
         if not data.get("valid"):
             text, markup = add_comm_main_menu(
-                "Этот код приглашения недействителен или устарел.")
+                "Этот код приглашения недействителен или устарел.", with_button=True)
             bot.reply_to(
                 message,
                 text,
@@ -89,7 +89,7 @@ def register_handlers(bot: TeleBot):
         if not e:
             join_msg = response.get(
                 "message", "Не удалось присоединиться к группе.")
-            text, markup = add_comm_main_menu(join_msg)
+            text, markup = add_comm_main_menu(join_msg, with_button=True)
             bot.reply_to(message, text, reply_markup=markup)
             return True
 
@@ -103,7 +103,7 @@ def register_handlers(bot: TeleBot):
 
         join_msg = response.get(
             "message", "Не удалось присоединиться к группе.")
-        text, markup = add_comm_main_menu(join_msg)
+        text, markup = add_comm_main_menu(join_msg, with_button=True)
         bot.reply_to(message, text, reply_markup=markup)
         return True
 
@@ -132,14 +132,16 @@ def register_handlers(bot: TeleBot):
     def cancel_fsm(message: Message):
         state = bot.get_state(message.from_user.id, message.chat.id)
         if state is None:
-            text, markup = add_comm_main_menu("Нет активного действия.")
-        bot.send_message(
-            message.chat.id, text, reply_markup=markup
-        )
-        return
+            text, markup = add_comm_main_menu(
+                "Нет активного действия.", with_button=True)
+            bot.send_message(
+                message.chat.id, text, reply_markup=markup
+            )
+            return
 
         bot.delete_state(message.from_user.id, message.chat.id)
-        text, markup = add_comm_main_menu("❌ Действие отменено.")
+        text, markup = add_comm_main_menu(
+            "❌ Действие отменено.", with_button=True)
         bot.send_message(message.chat.id, text, reply_markup=markup)
 
     @bot.message_handler(commands=["admin03"])

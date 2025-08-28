@@ -11,6 +11,7 @@ from keyboards.inline import (
     user_groups_keyboard,
     delete_group_button,
     add_comm_main_menu,
+    MAIN_MENU,
 )
 
 logger = logging.getLogger(__name__)
@@ -35,15 +36,16 @@ def register_handlers(bot: TeleBot):
         groups = result["data"]
         if not groups:
             text, markup = add_comm_main_menu(
-                """🤔Вы не участвуете ни в одной группе.\nПопросите токен для вступления у администратора группы.🔑"""
+                """🤔Вы не участвуете ни в одной группе.\nПопросите токен для вступления у администратора группы.🔑""",
+                with_button=True
             )
-        bot.edit_message_text(
-            text,
-            call.message.chat.id,
-            call.message.message_id,
-            reply_markup=markup
-        )
-        return
+            bot.edit_message_text(
+                text,
+                call.message.chat.id,
+                call.message.message_id,
+                reply_markup=markup
+            )
+            return
 
         bot.edit_message_text(
             "Ваши группы:", call.message.chat.id, call.message.message_id
@@ -60,7 +62,8 @@ def register_handlers(bot: TeleBot):
         markup = InlineKeyboardMarkup(row_width=1)
         markup.add(InlineKeyboardButton(
             "🏠 Главное меню", callback_data="main_menu"))
-        bot.send_message(call.message.chat.id, "🏠", reply_markup=markup)
+        bot.send_message(call.message.chat.id,
+                         "Главное меню", reply_markup=markup)
 
     @bot.callback_query_handler(func=lambda call: call.data == "join_group")
     def join_group_prompt(call: CallbackQuery):
@@ -90,7 +93,7 @@ def register_handlers(bot: TeleBot):
             return
 
         msg = result.get("message", "Не удалось присоединиться к группу.")
-        text, markup = add_comm_main_menu(msg)
+        text, markup = add_comm_main_menu(msg, with_button=True)
         bot.send_message(message.chat.id, text, reply_markup=markup)
         bot.delete_state(message.from_user.id, message.chat.id)
 
@@ -109,7 +112,7 @@ def register_handlers(bot: TeleBot):
             return
 
         msg = result.get("message", "Ошибка при выходе из группы.")
-        text, markup = add_comm_main_menu(msg)
+        text, markup = add_comm_main_menu(msg, with_button=True)
         bot.edit_message_text(
             text, call.message.chat.id, call.message.message_id, reply_markup=markup
         )
@@ -121,7 +124,8 @@ def register_handlers(bot: TeleBot):
         # Check if user is admin
         if not is_admin_user(call.from_user.username):
             text, markup = add_comm_main_menu(
-                "У вас нет прав для управления группами. Обратитесь к администратору.")
+                "У вас нет прав для управления группами. Обратитесь к администратору.",
+                with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -145,7 +149,8 @@ def register_handlers(bot: TeleBot):
         # Check if user is admin
         if not is_admin_user(call.from_user.username):
             text, markup = add_comm_main_menu(
-                "У вас нет прав для управления группами. Обратитесь к администратору.")
+                "У вас нет прав для управления группами. Обратитесь к администратору.",
+                with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -162,7 +167,8 @@ def register_handlers(bot: TeleBot):
         groups = result["data"]
         if not groups:
             text, markup = add_comm_main_menu(
-                "У вас нет групп, которыми вы управляете.")
+                "У вас нет групп, которыми вы управляете.",
+                with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -186,7 +192,8 @@ def register_handlers(bot: TeleBot):
         markup = InlineKeyboardMarkup(row_width=1)
         markup.add(InlineKeyboardButton(
             "🏠 Главное меню", callback_data="main_menu"))
-        bot.send_message(call.message.chat.id, "🏠", reply_markup=markup)
+        bot.send_message(call.message.chat.id,
+                         "Главное меню", reply_markup=markup)
 
     @bot.callback_query_handler(func=lambda call: call.data.startswith("delete_group_"))
     def delete_group(call: CallbackQuery):
@@ -195,7 +202,8 @@ def register_handlers(bot: TeleBot):
         # Check if user is admin
         if not is_admin_user(call.from_user.username):
             text, markup = add_comm_main_menu(
-                "У вас нет прав для удаления групп. Обратитесь к администратору.")
+                "У вас нет прав для удаления групп. Обратитесь к администратору.",
+                with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -214,7 +222,8 @@ def register_handlers(bot: TeleBot):
             return
 
         if result:
-            text, markup = add_comm_main_menu("Группа удалена.")
+            text, markup = add_comm_main_menu(
+                "Группа удалена.", with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -222,7 +231,8 @@ def register_handlers(bot: TeleBot):
                 reply_markup=markup
             )
         else:
-            text, markup = add_comm_main_menu("Ошибка при удалении группы.")
+            text, markup = add_comm_main_menu(
+                "Ошибка при удалении группы.", with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -238,7 +248,8 @@ def register_handlers(bot: TeleBot):
         # Check if user is admin
         if not is_admin_user(call.from_user.username):
             text, markup = add_comm_main_menu(
-                "У вас нет прав для создания групп. Обратитесь к администратору.")
+                "У вас нет прав для создания групп. Обратитесь к администратору.",
+                with_button=True)
             bot.edit_message_text(
                 text,
                 call.message.chat.id,
@@ -261,7 +272,8 @@ def register_handlers(bot: TeleBot):
         # Check if user is admin
         if not is_admin_user(message.from_user.username):
             text, markup = add_comm_main_menu(
-                "У вас нет прав для создания групп. Обратитесь к администратору.")
+                "У вас нет прав для создания групп. Обратитесь к администратору.",
+                with_button=True)
             bot.send_message(
                 message.chat.id,
                 text,
@@ -293,9 +305,11 @@ def register_handlers(bot: TeleBot):
             markup = InlineKeyboardMarkup(row_width=1)
             markup.add(InlineKeyboardButton(
                 "🏠 Главное меню", callback_data="main_menu"))
-            bot.send_message(message.chat.id, "🏠", reply_markup=markup)
+            bot.send_message(message.chat.id, "Главное меню",
+                             reply_markup=markup)
         else:
-            text, markup = add_comm_main_menu("Ошибка при создании группы.")
+            text, markup = add_comm_main_menu(
+                "Ошибка при создании группы.", with_button=True)
             bot.send_message(
                 message.chat.id,
                 text,
