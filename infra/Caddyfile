@@ -6,19 +6,16 @@
 }
 
 {$DOMAIN} {
-	tls {
-		dns cloudflare {env.CF_API_TOKEN}
-	}
+    tls {
+        dns cloudflare {env.CF_API_TOKEN}
+    }
 
-	encode gzip
-	reverse_proxy app:5000
-}
+    encode gzip
 
-{$DOMAIN}/maplibre {
-	tls {
-		dns cloudflare {env.CF_API_TOKEN}
-	}
+    @app path_regexp app ^/(?!maplibre).*$
+    reverse_proxy @app app:5000
 
-	encode gzip
-	reverse_proxy app_maplibre:5001
+    handle_path /maplibre/* {
+        reverse_proxy app_maplibre:5001
+    }
 }
