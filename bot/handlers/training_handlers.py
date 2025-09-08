@@ -12,6 +12,7 @@ from utils.api import (
     api_get,
     handle_api_error,
     update_training_stage,
+    get_training_stage,
 )
 from keyboards.inline import (
     main_menu_keyboard,
@@ -140,5 +141,47 @@ def register_handlers(bot: TeleBot):
         bot.send_message(
             call.message.chat.id,
             text=MAIN_MESSAGE_S4_FINAL_TRAINING,
+            reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data == "skip_a_step")
+    def skip_a_step(call):
+        bot.answer_callback_query(callback_query_id=call.id)
+
+        first_name = call.from_user.first_name or "Дорогой друг"
+        training_stage = get_training_stage(bot, call.from_user, call.message.chat.id)
+        training_stage += 1
+        training_stage, error = update_training_stage(
+            bot, call.from_user.id, training_stage, call.message.chat.id
+        )
+        if error:
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        bot.send_message(
+            call.message.chat.id,
+            text=main_message(training_stage).format(first_name=first_name),
+            reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
+        )
+
+    @bot.callback_query_handler(func=lambda call: call.data == "go_to_step_4")
+    def go_to_step_4(call):
+        go_to_step(4, call)
+
+    def go_to_step(New_training_stage, call):
+        bot.answer_callback_query(callback_query_id=call.id)
+
+        first_name = call.from_user.first_name or "Дорогой друг"
+
+        training_stage, error = update_training_stage(
+            bot, call.from_user.id, New_training_stage, call.message.chat.id
+        )
+        if error:
+            handle_api_error(bot, call.message.chat.id)
+            return
+
+        bot.send_message(
+            call.message.chat.id,
+            text=main_message(training_stage).format(first_name=first_name),
             reply_markup=main_menu_keyboard(bot, call.from_user, call.message.chat.id),
         )

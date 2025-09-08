@@ -14,3 +14,4 @@ HELP_USERNAMES = os.getenv("HELP_USERNAMES")
 TIMEOUT = int(os.getenv("TIMEOUT", 10))
 SHARED_STORAGE_PATH = os.getenv("SHARED_STORAGE_PATH", "./storage")
 FINAL_STAGE_TRAINING = 4
+LOCAL_LAUNCH = int(os.getenv("LOCAL_LAUNCH", 0))

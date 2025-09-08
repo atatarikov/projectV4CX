@@ -2,10 +2,21 @@
 
 from telebot import TeleBot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, User, WebAppInfo
-from config import MAP_URL, FINAL_STAGE_TRAINING
+from config import MAP_URL, FINAL_STAGE_TRAINING, LOCAL_LAUNCH
 
 
 MAIN_MENU = "/main - Главное меню"
+
+
+def add_a_map_opening_button(markup, Button_text="Открыть карту 🌍"):
+
+    if LOCAL_LAUNCH == 0:
+
+        markup.add(InlineKeyboardButton(Button_text,
+                                        web_app=WebAppInfo(url=MAP_URL)))
+        return
+
+    markup.add(InlineKeyboardButton(Button_text, url=MAP_URL))
 
 
 def add_comm_main_menu(txt: str, with_button=True):
@@ -32,10 +43,7 @@ def main_menu_keyboard(bot: TeleBot, user_tg: User, chat_id):
 
     markup = InlineKeyboardMarkup(row_width=1)
 
-    map_url_with_user = MAP_URL
-    # map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
-    markup.add(InlineKeyboardButton("Открыть карту 🌍",
-               web_app=WebAppInfo(url=map_url_with_user)))
+    add_a_map_opening_button(markup)
 
     markup.add(InlineKeyboardButton("Мои локации📍", callback_data="locations"))
 
@@ -64,14 +72,8 @@ def training_keyboard(user_tg: User, training_stage: int):
 
     # Стадия 1 Открыть карту
     if training_stage == 1:
-        map_url_with_user = MAP_URL
-        # if training_stage == 0:
-        #     map_url_with_user = f"{MAP_URL}?uid={user_tg.id}&nts=1"
 
-        markup.add(
-            InlineKeyboardButton("🌍 Открой карту, ШАГ 1 🤓",
-                                 web_app=WebAppInfo(url=map_url_with_user))
-        )
+        add_a_map_opening_button(markup, "🌍 Открой карту, ШАГ 1 🤓")
 
         markup.add(
             InlineKeyboardButton(
@@ -86,6 +88,11 @@ def training_keyboard(user_tg: User, training_stage: int):
         markup.add(
             InlineKeyboardButton(
                 "Добавить локацию 📍, ШАГ 2", callback_data="add_location"
+            )
+        )
+        markup.add(
+            InlineKeyboardButton(
+                "Пропустить этот шаг 🏃", callback_data="go_to_step_4"
             )
         )
 
@@ -117,8 +124,7 @@ def add_another_location(user_tg):
     markup.add(InlineKeyboardButton(
         "Список моих точек 📝", callback_data="list_locations"))
 
-    markup.add(InlineKeyboardButton(
-        "Открыть карту 🌍", web_app=WebAppInfo(url=MAP_URL)))
+    add_a_map_opening_button(markup)
 
     markup.add(InlineKeyboardButton(
         "Главное меню 🏠", callback_data="main_menu"))
