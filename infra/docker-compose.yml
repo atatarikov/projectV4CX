@@ -20,6 +20,7 @@ services:
     volumes:
       - ${APP_HOME}/data/mysql/sql:/docker-entrypoint-initdb.d/:rw
       - ${APP_HOME}/data/mysql_data:/var/lib/mysql
+      - ${APP_HOME}/backups:/backups
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
   bot:

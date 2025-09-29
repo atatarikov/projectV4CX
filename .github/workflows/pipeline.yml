@@ -132,6 +132,17 @@ jobs:
           REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
 
+      - name: MySQL Backup
+        run: |
+          echo "Creating MySQL backup"
+
+          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+          BACKUP_DIR="/backups/mysql/${TIMESTAMP}"
+
+          docker exec circles.v2.mysql mysqldump -u root -proot people_circles > "${BACKUP_DIR}/people_circles_backup.sql"
+
+          echo "Backup created: people_circles_backup.sql.gz"
+
       - name: Deploy
         run: |
           echo "Deploy people circles"
