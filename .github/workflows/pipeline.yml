@@ -111,7 +111,7 @@ jobs:
         run: echo ${{ steps.set_version.outputs.safe_version }}
 
   deploy:
-    runs-on: self-hosted
+    runs-on: [hsvds]
     needs: build
     environment: dev
     steps:
