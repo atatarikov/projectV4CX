@@ -134,14 +134,21 @@ jobs:
 
       - name: MySQL Backup
         run: |
+          APP_HOME=${4:-/home/ubuntuuser/people_circles/v2}
+          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+          BACKUP_DIR="${APP_HOME}/backups/mysql/${TIMESTAMP}"
           echo "Creating MySQL backup"
 
-          TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
-          BACKUP_DIR="/backups/mysql/${TIMESTAMP}"
+          # Create backup directory
+          mkdir -p "${BACKUP_DIR}"
 
+          # Create backup
           docker exec circles.v2.mysql mysqldump -u root -proot people_circles > "${BACKUP_DIR}/people_circles_backup.sql"
 
-          echo "Backup created: people_circles_backup.sql.gz"
+          # Compress backup
+          gzip "${BACKUP_DIR}/people_circles_backup.sql"
+
+          echo "Backup created: ${BACKUP_DIR}/people_circles_backup.sql.gz"
 
       - name: Deploy
         run: |
