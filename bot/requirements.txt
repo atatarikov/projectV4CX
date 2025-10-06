@@ -1,4 +1,4 @@
-pyTelegramBotAPI[redis]==4.15.4
+pyTelegramBotAPI[redis]==4.29.1
 python-dotenv==1.0.1
 requests==2.31.0
 flake8==7.3.0
