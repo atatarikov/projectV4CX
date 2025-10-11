@@ -159,7 +159,8 @@ jobs:
           BOT_VERSION="${{ needs.build.outputs.safe_version }}"
           CADDY_VERSION="latest"
 
-          CF_API_TOKEN="${{ secrets.CF_API_TOKEN }}"
+          REGRU_USERNAME="${{ secrets.REGRU_USERNAME }}"
+          REGRU_PASSWORD="${{ secrets.REGRU_PASSWORD }}"
           BOT_TOKEN=${{ secrets.BOT_TOKEN }}
 
           APP_HOME=${4:-/home/ubuntuuser/people_circles/v2}
@@ -168,7 +169,8 @@ jobs:
           export APP_MAPLIBRE_VERSION
           export BOT_VERSION
           export CADDY_VERSION
-          export CF_API_TOKEN
+          export REGRU_USERNAME
+          export REGRU_PASSWORD
           export BOT_TOKEN
           export APP_HOME
 

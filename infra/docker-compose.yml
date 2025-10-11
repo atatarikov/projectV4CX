@@ -103,7 +103,8 @@ services:
       - DOMAIN=allaroundyou.fun
       - HTTP_PORT=4001
       - HTTPS_PORT=4000
-      - CF_API_TOKEN=${CF_API_TOKEN}
+      - REGRU_USERNAME=${REGRU_USERNAME}
+      - REGRU_PASSWORD=${REGRU_PASSWORD}
 
     networks:
       - circles

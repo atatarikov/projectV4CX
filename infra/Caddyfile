@@ -7,7 +7,10 @@
 
 {$DOMAIN} {
   tls {
-    dns cloudflare {env.CF_API_TOKEN}
+    dns regru {
+        username {env.REGRU_USERNAME}
+        password {env.REGRU_PASSWORD}
+    }
   }
 
   encode gzip
